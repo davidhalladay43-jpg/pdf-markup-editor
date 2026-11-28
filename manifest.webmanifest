@@ -1,0 +1,13 @@
+{
+  "name": "Revu Mobile – PDF Markup",
+  "short_name": "Revu Mobile",
+  "description": "Bluebeam-style PDF markup for phone, tablet and desktop. Files stay on your device.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e1f22",
+  "theme_color": "#2b2d31",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

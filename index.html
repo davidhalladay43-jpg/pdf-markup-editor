@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2d31">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>Revu Mobile – PDF Markup</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+
+<style>
+:root{--bg:#1e1f22;--bar:#2b2d31;--bar2:#35373c;--line:#46484f;--txt:#e6e6e6;--mut:#9a9ca3;--acc:#3d8ef7;--acc2:#1f6fd6;--danger:#e5484d;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0}
+button,select,input,textarea{font:inherit;color:inherit}
+#app{position:fixed;inset:0;height:100vh;height:100dvh;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hidden{display:none!important}
+.muted{color:var(--mut)}.small{font-size:12px}.pad{padding:8px 10px}.row{display:flex;align-items:center}.gap{gap:8px}.ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;flex:none}
+#topbar{flex:none;display:flex;align-items:center;gap:2px;background:var(--bar);border-bottom:1px solid #111;padding:calc(var(--st) + 2px) calc(var(--sr) + 4px) 2px calc(var(--sl) + 4px);min-height:calc(48px + var(--st))}
+#docTitle{flex:1;min-width:0;font-weight:600;padding:0 6px;font-size:14px}
+.pageind{display:flex;align-items:center;background:var(--bar2);border-radius:8px;padding:0 2px}
+#pageInd{min-width:46px;text-align:center;font-variant-numeric:tabular-nums;font-size:13px}
+.tb{background:none;border:0;width:44px;height:44px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--txt);cursor:pointer;flex:none}
+.tb.sm{width:34px;height:36px}.tb:active,.tb.on{background:var(--acc2)}
+.tb:disabled{opacity:.35}
+.btn{background:var(--bar2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.btn:active{filter:brightness(1.3)}.btn.primary{background:var(--acc2);border-color:var(--acc)}.btn.danger{background:#5b1d20;border-color:var(--danger)}.btn.big{font-size:17px;padding:12px 28px}
+#main{flex:1;min-height:0;position:relative;display:flex}
+#viewerWrap{flex:1;min-width:0;position:relative;overflow:hidden}
+#viewer{position:absolute;inset:0;overflow:auto;background:#56585e;touch-action:none;-webkit-overflow-scrolling:auto;outline:none;overscroll-behavior:contain}
+#viewer.tool-pan{cursor:grab}#viewer.panning{cursor:grabbing}#viewer.tool-draw{cursor:crosshair}
+#pages{position:relative;padding:16px 16px 120px;width:max-content;min-width:100%;transform-origin:0 0}
+.page{position:relative;margin:0 auto 16px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.page canvas.pdf,.page canvas.detail{position:absolute;left:0;top:0;pointer-events:none}
+.page canvas.pdf{width:100%;height:100%}
+.page svg.mk,.page svg.sel{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.page .pnum{position:absolute;left:0;top:-15px;font-size:11px;color:#ddd}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px}
+.emptybox{text-align:center;max-width:340px}.logo{font-size:34px;font-weight:800;letter-spacing:-1px;margin-bottom:6px}.logo span{color:var(--acc);font-weight:500;margin-left:4px}
+#zoomCtl{position:absolute;right:calc(8px + var(--sr));bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoomCtl .tb{background:rgba(43,45,49,.92);box-shadow:0 1px 6px rgba(0,0,0,.5)}
+#zoomInd{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:4px 10px;border-radius:12px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none}
+#zoomInd.show{opacity:1}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#111;border:1px solid var(--line);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center;z-index:30}
+#toast.show{opacity:1}
+#finishBar{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(43,45,49,.96);padding:6px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.5);z-index:20;max-width:calc(100% - 16px)}
+#finishBar .btn{padding:6px 10px;min-height:38px}
+#finishMsg{font-size:12px;color:var(--mut);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#loupe{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid var(--acc);box-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;z-index:25;background:#fff}
+/* panel */
+#panel{width:300px;flex:none;background:var(--bar);border-right:1px solid #111;display:flex;flex-direction:column;min-height:0;z-index:15;padding-left:var(--sl)}
+#panel.closed{display:none}
+#panelScrim{display:none}
+.tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
+.tabs button[data-tab]{flex:1;background:none;border:0;padding:12px 4px;color:var(--mut);border-bottom:2px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--txt);border-bottom-color:var(--acc)}
+.tabbody{flex:1;overflow:auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;padding:10px}
+.thumb{background:var(--bar2);border:2px solid transparent;border-radius:6px;padding:4px;text-align:center;cursor:pointer;font-size:12px}
+.thumb.on{border-color:var(--acc)}.thumb canvas{width:100%;background:#fff;display:block;margin-bottom:3px}
+.mk-item{display:grid;grid-template-columns:14px 1fr auto;gap:2px 8px;padding:9px 10px;border-bottom:1px solid #3a3c41;cursor:pointer;align-items:center}
+.mk-item.on{background:#24446e}.mk-item .sw{width:14px;height:14px;border-radius:3px;grid-row:span 2}
+.mk-item .t{font-weight:600}.mk-item .v{font-variant-numeric:tabular-nums;text-align:right}.mk-item .s{color:var(--mut);font-size:12px;grid-column:2/4}
+.layer{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #3a3c41}
+.layer .name{flex:1;padding:10px 4px;cursor:pointer}.layer.on .name{color:var(--acc);font-weight:700}
+select{-webkit-appearance:none;appearance:none;background:#1b1c1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23aaa'/%3E%3C/svg%3E") no-repeat right 8px center!important;padding-right:24px!important;color:var(--txt);opacity:1}
+select,input[type=text],input[type=number],textarea{background:#1b1c1f;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px}
+textarea{width:100%;min-height:90px;resize:vertical;user-select:text;-webkit-user-select:text}
+input[type=text],input[type=number]{user-select:text;-webkit-user-select:text}
+/* toolbar */
+#toolbar{flex:none;display:flex;gap:2px;background:var(--bar);border-top:1px solid #111;padding:4px calc(var(--sr) + 4px) calc(var(--sb) + 4px) calc(var(--sl) + 4px);overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+#toolbar::-webkit-scrollbar{display:none}
+.tgrp{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;height:52px;border-radius:10px;background:none;border:0;color:var(--txt);cursor:pointer;flex:none;font-size:10px;gap:1px;padding:0 4px}
+.tgrp .lbl{color:var(--mut);white-space:nowrap}.tgrp.on{background:var(--acc2)}.tgrp.on .lbl{color:#fff}
+.tgrp .caret{position:absolute;right:3px;top:4px;width:0;height:0;border-left:4px solid transparent;border-top:4px solid var(--mut);transform:rotate(-45deg)}
+#popup{position:fixed;z-index:40;background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.6);padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:calc(100vw - 16px)}
+#popup .pi{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;border-radius:8px;padding:8px 4px;min-width:88px;color:var(--txt);cursor:pointer;font-size:11px}
+#popup .pi.on{background:var(--acc2)}#popup .pi:active{background:var(--bar2)}
+#popup .stampprev{font-weight:800;border:2px solid;border-radius:4px;padding:2px 4px;font-size:10px;white-space:nowrap}
+/* props */
+#props{flex:none;display:flex;align-items:center;gap:6px;background:var(--bar2);border-top:1px solid #111;padding:4px calc(var(--sr) + 6px) 4px calc(var(--sl) + 6px);overflow-x:auto;scrollbar-width:none;min-height:48px}
+#props::-webkit-scrollbar{display:none}
+#props .pl{font-size:11px;color:var(--mut);white-space:nowrap}
+#props .sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;flex:none;cursor:pointer;position:relative}
+#props .sw.none{background:repeating-linear-gradient(45deg,#fff 0 4px,#d33 4px 6px)!important}
+#props select{min-height:36px;padding:4px 6px}
+#props .sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:2px 2px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:4px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:2px solid #555;cursor:pointer}
+.swatches button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+/* menu */
+#menu{position:fixed;left:calc(6px + var(--sl));top:calc(50px + var(--st));z-index:50;background:var(--bar);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.6);padding:6px;min-width:250px;max-height:calc(100dvh - 70px);overflow:auto}
+#menu button{display:flex;width:100%;gap:12px;align-items:center;background:none;border:0;padding:12px;border-radius:8px;cursor:pointer;text-align:left;color:var(--txt)}
+#menu button:active,#menu button:hover{background:var(--bar2)}#menu hr{border:0;border-top:1px solid var(--line);margin:4px}
+#menu .k{margin-left:auto;color:var(--mut);font-size:12px}
+/* modal */
+#modalWrap{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--st)) 12px calc(12px + var(--sb))}
+#modal{background:var(--bar);border:1px solid var(--line);border-radius:14px;width:100%;max-width:440px;max-height:100%;overflow:auto;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#modal h3{margin:0 0 12px;font-size:17px}#modal .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+#modal label{display:block;margin:10px 0 4px;color:var(--mut);font-size:12px}
+#modal .fi{display:flex;gap:8px;align-items:center}#modal .fi input{flex:1;min-width:0}
+#sigPad{width:100%;height:180px;background:#fff;border-radius:8px;touch-action:none;display:block}
+#cmpCanvasWrap{overflow:auto;max-height:60vh;background:#666;border-radius:8px;touch-action:pan-x pan-y}
+#cmpCanvasWrap canvas{display:block;margin:0 auto}
+#printArea{display:none}
+@media print{
+  @page{margin:0}
+  html,body{position:static;overflow:visible;height:auto;background:#fff}
+  #app,#menu,#modalWrap{display:none!important}
+  #printArea{display:block}
+  #printArea img{display:block;width:100%;page-break-after:always;break-after:page}
+}
+/* desktop */
+@media (min-width:900px){
+  #panel{width:300px}
+  .tgrp{min-width:60px}
+  #toolbar{justify-content:center}
+}
+@media (max-width:899px){
+  .desk{display:none}
+  #panel{position:absolute;left:0;top:0;bottom:0;width:min(86vw,340px);box-shadow:4px 0 20px rgba(0,0,0,.5)}
+  #panel:not(.closed)+#panelScrim{display:block;position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:14}
+}
+@media (max-width:420px){ .tb{width:40px} #pageInd{min-width:40px} }
+button,.tgrp,.pi,#topbar,#toolbar,#props,#panel,#menu,#modal,#popup{touch-action:manipulation}
+@media (max-width:699px){ #toolbar{justify-content:flex-start;gap:0} .tgrp{flex:1 1 0;min-width:0;padding:0 1px;overflow:hidden} .tgrp .lbl{font-size:9.5px;max-width:100%;overflow:hidden} }
+/* short screens (phones in landscape) */
+@media (max-height:520px){
+  #topbar{min-height:calc(40px + var(--st))} .tb{height:38px;width:40px}
+  .tgrp{height:40px;min-width:44px} .tgrp .lbl{display:none}
+  #toolbar{padding-top:2px;padding-bottom:calc(var(--sb) + 2px)}
+  #props{min-height:40px;padding-top:2px;padding-bottom:2px} #props select{min-height:32px} #props .sw{width:26px;height:26px}
+  #zoomCtl{flex-direction:row;bottom:8px} #zoomCtl .tb{width:38px;height:38px}
+  #finishBar{top:4px} #finishBar .btn{min-height:32px;padding:4px 8px}
+}
+@media (min-width:900px) and (max-height:520px){
+  #panel{position:absolute;left:0;top:0;bottom:0;width:min(60vw,340px);box-shadow:4px 0 20px rgba(0,0,0,.5)}
+  #panel:not(.closed)+#panelScrim{display:block;position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:14}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="tb" id="btnMenu" title="Menu" aria-label="Menu" data-icon="menu"></button>
+    <button class="tb" id="btnPanel" title="Panels (thumbnails, markups, layers)" aria-label="Panels" data-icon="panel"></button>
+    <div id="docTitle" class="ellip">No document</div>
+    <div class="pageind"><button class="tb sm" id="btnPrev" data-icon="up" aria-label="Previous page"></button><span id="pageInd">–</span><button class="tb sm" id="btnNext" data-icon="down" aria-label="Next page"></button></div>
+    <button class="tb" id="btnUndo" title="Undo (Ctrl+Z)" data-icon="undo" aria-label="Undo"></button>
+    <button class="tb" id="btnRedo" title="Redo (Ctrl+Y)" data-icon="redo" aria-label="Redo"></button>
+    <button class="tb desk" id="btnExportTop" title="Export PDF" data-icon="export" aria-label="Export PDF"></button>
+  </header>
+  <div id="main">
+    <aside id="panel" class="closed">
+      <div class="tabs">
+        <button data-tab="thumbs" class="on">Pages</button>
+        <button data-tab="markups">Markups</button>
+        <button data-tab="layers">Layers</button>
+        <button class="tb sm" id="btnPanelClose" data-icon="close" aria-label="Close panel"></button>
+      </div>
+      <div class="tabbody" id="tab-thumbs"><div id="thumbs"></div></div>
+      <div class="tabbody hidden" id="tab-markups">
+        <div class="row gap pad"><select id="mkFilter"><option value="all">All pages</option><option value="page">Current page</option></select><button class="btn" id="btnCsv">Export CSV</button></div>
+        <div id="mkSummary" class="pad muted"></div>
+        <div id="mkList"></div>
+      </div>
+      <div class="tabbody hidden" id="tab-layers">
+        <div class="row gap pad"><button class="btn" id="btnAddLayer">+ New layer</button></div>
+        <div id="layerList"></div>
+        <p class="pad muted small">Tap a layer name to make it active; new markups go on the active layer. Toggle the eye to show/hide.</p>
+      </div>
+    </aside>
+    <div id="panelScrim"></div>
+    <div id="viewerWrap">
+      <div id="viewer" tabindex="0"><div id="pages"></div></div>
+      <div id="empty">
+        <div class="emptybox">
+          <div class="logo">Revu<span>Mobile</span></div>
+          <p>Open a PDF drawing to mark up, measure and export.</p>
+          <button class="btn big primary" id="btnOpenEmpty">Open PDF</button>
+          <p class="muted small">Everything stays on this device. Markups auto-save per file name.</p>
+        </div>
+      </div>
+      <div id="finishBar" class="hidden">
+        <span id="finishMsg">Tap to add points</span>
+        <button class="btn" id="btnFinUndo">Undo pt</button>
+        <button class="btn" id="btnFinCancel">Cancel</button>
+        <button class="btn primary" id="btnFinDone">Finish</button>
+      </div>
+      <div id="zoomCtl">
+        <button class="tb" id="btnZoomIn" data-icon="plus" aria-label="Zoom in"></button>
+        <button class="tb" id="btnZoomOut" data-icon="minus" aria-label="Zoom out"></button>
+        <button class="tb" id="btnFit" data-icon="fit" title="Fit width" aria-label="Fit width"></button>
+        <button class="tb" id="btnRotate" data-icon="rotate" title="Rotate page" aria-label="Rotate page"></button>
+      </div>
+      <div id="zoomInd"></div>
+      <canvas id="loupe" width="240" height="240" class="hidden"></canvas>
+      <div id="toast"></div>
+    </div>
+  </div>
+  <div id="props" class="hidden"></div>
+  <div id="popup" class="hidden"></div>
+  <nav id="toolbar"></nav>
+</div>
+<div id="menu" class="hidden"></div>
+<div id="modalWrap" class="hidden"><div id="modal"></div></div>
+<div id="printArea"></div>
+<input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fileInput2" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fileInputJson" accept="application/json,.json" hidden>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* ===================== Revu Mobile – core ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const el = (tag, attrs = {}, html) => { const e = document.createElement(tag); for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]); else e.setAttribute(k, attrs[k]); } if (html != null) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const PDFJS_VER = '3.11.174';
+const CDN_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + PDFJS_VER + '/build/pdf.worker.min.js';
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const MAX_CANVAS_PX = IS_IOS ? 4.2e6 : 10e6;   // per-canvas pixel cap (iOS total canvas memory is limited)
+const DPR = () => Math.min(window.devicePixelRatio || 1, IS_IOS ? 2 : 3);
+
+/* ---------- icons ---------- */
+const ICONS = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+  up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  export: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', rotate: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 14.6a1.6 1.6 0 0 1 2.5-2L8 15"/>',
+  cursor: '<path d="M5 3l14 7-6 2-2 6z"/>', pen: '<path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z"/>',
+  hilite: '<path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h9" stroke-width="3" stroke="#ffd800"/>', line: '<path d="M5 19L19 5"/>', arrow: '<path d="M5 19L19 5M10 5h9v9"/>',
+  rect: '<rect x="4" y="6" width="16" height="12"/>', ellipse: '<ellipse cx="12" cy="12" rx="9" ry="6.5"/>',
+  cloud: '<path d="M6 17a2.5 2.5 0 0 1-.5-5 3 3 0 0 1 4-3.5 3 3 0 0 1 5 0 3 3 0 0 1 4 3.5 2.5 2.5 0 0 1-.5 5 3 3 0 0 1-4 .5 3 3 0 0 1-4 0 3 3 0 0 1-4-.5z"/>',
+  cloudpoly: '<path d="M5 18a2.5 2.5 0 0 1 0-5 3 3 0 0 1 3-4 3 3 0 0 1 5-1 3 3 0 0 1 5 3 2.5 2.5 0 0 1 0 5l-4 2a3 3 0 0 1-5 0z"/>',
+  polyline: '<path d="M3 18l6-9 5 6 7-10"/>', polygon: '<path d="M12 3l9 7-3.5 10h-11L3 10z"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', callout: '<path d="M3 21l6-7"/><rect x="9" y="3" width="12" height="10" rx="1"/><path d="M12 7h6M12 10h4"/>',
+  stamp: '<path d="M9 4h6l-1.5 7H20v4H4v-4h6.5z"/><path d="M4 20h16"/>',
+  tmhl: '<path d="M4 15h16v5H4z" fill="#ffd800" stroke="none"/><path d="M8 4h8M12 4v13"/>', tmstrike: '<path d="M7 5h10M12 5v14M4 12h16" />', tmul: '<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>',
+  calib: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>', len: '<path d="M3 12h18M3 8v8M21 8v8M8 12l-2-2M8 12l-2 2M16 12l2-2M16 12l2 2"/>',
+  plen: '<path d="M3 19l5-9 6 5 7-10"/><circle cx="3" cy="19" r="1.5"/><circle cx="8" cy="10" r="1.5"/><circle cx="14" cy="15" r="1.5"/><circle cx="21" cy="5" r="1.5"/>',
+  area: '<path d="M4 7l13-3 3 13-14 3z" stroke-dasharray="3 2"/><path d="M9 15l3-7 3 7M10.3 12.5h3.4"/>', angle: '<path d="M4 20L18 5M4 20h16"/><path d="M11 20a7 7 0 0 0-2.2-5"/>',
+  count: '<circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', ftext: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4"/>',
+  fcheck: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>', sig: '<path d="M3 17c3-6 5-10 6-8s-2 8 0 8 3-5 4-5 1 3 3 3 2-2 4-2"/><path d="M3 21h18"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  compare: '<rect x="3" y="5" width="8" height="14"/><rect x="13" y="5" width="8" height="14"/>', print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  share: '<path d="M12 3v13M7 8l5-5 5 5M5 12v8h14v-8"/>', open: '<path d="M3 6h7l2 2h9v11H3z"/>', save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/>',
+  note: '<path d="M5 3h14v12l-6 6H5z"/><path d="M13 21v-6h6"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  dup: '<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M4 16V4h12"/>', csv: '<path d="M5 3h10l4 4v14H5z"/><path d="M8 12h8M8 16h8"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  key: '<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 11h1M10 11h1M14 11h1M18 11h1M7 14h10"/>',
+};
+const icon = n => '<svg class="icon" viewBox="0 0 24 24">' + (ICONS[n] || '') + '</svg>';
+function applyIcons(root = document) { $$('[data-icon]', root).forEach(b => { if (!b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)); }); }
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ---------- state ---------- */
+const S = {
+  doc: null, bytes: null, fileName: '', fileKey: '', pages: [], zoom: 1, cur: 0,
+  markups: [], layers: [{ id: 'L0', name: 'Markups', visible: true }], activeLayer: 'L0',
+  scale: { factor: 48, label: '1/4" = 1\'-0"', unit: 'ftin', prec: 8 },
+  tool: 'pan', sel: null, undo: [], redo: [], draft: null, stamp: 'APPROVED',
+  prefs: { author: '', sig: null, styles: {} },
+};
+
+/* ---------- affine helpers ---------- */
+const M = {
+  mul(A, B) { return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3], A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]]; },
+  inv(m) { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; },
+  ap(m, x, y) { return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; },
+};
+
+/* ---------- pdf.js worker ---------- */
+function setupPdfJs() {
+  if (!window.pdfjsLib) throw new Error('PDF library failed to load. Check your internet connection or use index-offline.html.');
+  const src = document.getElementById('pdfworker-src');
+  if (src) {
+    const url = URL.createObjectURL(new Blob([src.textContent], { type: 'text/javascript' }));
+    pdfjsLib.GlobalWorkerOptions.workerSrc = url; // pdf.js spawns a worker per document from this blob (falls back to main thread if workers are blocked)
+  } else pdfjsLib.GlobalWorkerOptions.workerSrc = CDN_WORKER;
+}
+
+/* ---------- document loading ---------- */
+async function openFile(file) {
+  if (!file) return;
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast('Please choose a PDF file'); return; }
+  const buf = await file.arrayBuffer();
+  await loadPdf(new Uint8Array(buf), file.name);
+}
+async function loadPdf(bytes, name) {
+  showBusy('Opening ' + name + '…');
+  try {
+    if (S.doc) { try { await S.doc.destroy(); } catch (e) { } }
+    S.bytes = bytes.slice(0); // keep pristine copy (pdf.js may transfer the buffer)
+    const doc = await pdfjsLib.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise;
+    S.doc = doc; S.fileName = name; S.fileKey = 'revum:' + name + ':' + S.bytes.length;
+    S.pages = [];
+    const proxies = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
+    proxies.forEach((pr, i) => {
+      const v0 = pr.getViewport({ scale: 1, rotation: 0 });
+      S.pages.push({ idx: i, proxy: pr, w: v0.width, h: v0.height, view: pr.view.slice(), rot0: pr.rotate || 0, urot: 0, v0, el: null, canvas: null, rkey: null, task: null, detail: null, text: null });
+    });
+    S.markups = []; S.layers = [{ id: 'L0', name: 'Markups', visible: true }]; S.activeLayer = 'L0'; S.undo = []; S.redo = []; S.sel = null; S.draft = null;
+    const restored = restoreFromStorage();
+    $('#docTitle').textContent = name; document.title = name + ' – Revu Mobile';
+    $('#empty').classList.add('hidden');
+    buildPages(); S.cur = 0; fitWidth(true);
+    buildThumbs(); refreshPanels(); updateUndoBtns();
+    hideBusy();
+    if (restored) toast('Restored ' + S.markups.length + ' markup' + (S.markups.length === 1 ? '' : 's') + ' for this file');
+  } catch (e) { hideBusy(); console.error(e); alertModal('Could not open PDF', esc(e.message || e)); }
+}
+
+/* ---------- page DOM ---------- */
+const totalRot = p => ((p.rot0 + p.urot) % 360 + 360) % 360;
+function viewSize(p) { return totalRot(p) % 180 ? { w: p.h, h: p.w } : { w: p.w, h: p.h }; }
+function pageMatrix(p, z) { // base (unrotated pt, y-down) -> page CSS px at zoom z
+  const vR = p.proxy.getViewport({ scale: z, rotation: totalRot(p) });
+  return M.mul(vR.transform, M.inv(p.v0.transform));
+}
+function buildPages() {
+  const host = $('#pages'); host.innerHTML = '';
+  S.pages.forEach(p => {
+    const d = el('div', { class: 'page', 'data-i': p.idx });
+    d.innerHTML = '<span class="pnum">' + (p.idx + 1) + '</span><svg class="mk" xmlns="http://www.w3.org/2000/svg"><g class="mkg"></g><g class="draftg"></g></svg><svg class="sel" xmlns="http://www.w3.org/2000/svg"></svg>';
+    p.el = d; p.svg = d.querySelector('svg.mk'); p.selSvg = d.querySelector('svg.sel'); p.canvas = null; p.rkey = null; p.mkDirty = true;
+    host.appendChild(d);
+  });
+}
+function layoutPages() {
+  const z = S.zoom;
+  S.pages.forEach(p => {
+    const s = viewSize(p);
+    p.cssW = s.w * z; p.cssH = s.h * z;
+    p.el.style.width = p.cssW + 'px'; p.el.style.height = p.cssH + 'px';
+    p.M = pageMatrix(p, z); p.Mi = M.inv(p.M);
+    const mstr = 'matrix(' + p.M.map(v => +v.toFixed(5)).join(' ') + ')';
+    p.svg.querySelector('.mkg').setAttribute('transform', mstr);
+    p.svg.querySelector('.draftg').setAttribute('transform', mstr);
+    if (p.detail) { p.detail.remove(); p.detail = null; }
+  });
+  renderSelection();
+  scheduleRender();
+}
+
+/* ---------- rendering ---------- */
+let renderQueued = false, renderBusy = false, renderAgain = false;
+function scheduleRender(delay = 0) {
+  if (renderQueued) return; renderQueued = true;
+  setTimeout(() => requestAnimationFrame(() => { renderQueued = false; renderVisible(); }), delay);
+}
+function visiblePages(margin = 0) {
+  const v = $('#viewer'), vr = v.getBoundingClientRect(), out = [];
+  for (const p of S.pages) {
+    const r = p.el.getBoundingClientRect();
+    if (r.bottom >= vr.top - margin && r.top <= vr.bottom + margin && r.right >= vr.left - margin && r.left <= vr.right + margin) out.push(p);
+  }
+  return out;
+}
+async function renderVisible() {
+  if (!S.doc) return;
+  if (renderBusy) { renderAgain = true; return; }
+  renderBusy = true;
+  try {
+    const vh = $('#viewer').clientHeight;
+    const vis = visiblePages(0), near = visiblePages(vh * 1.2);
+    // markups for near pages
+    near.forEach(p => { if (p.mkDirty) renderMarkups(p); });
+    // free far canvases (iOS memory)
+    S.pages.forEach(p => { if (!near.includes(p) && p.canvas) { if (p.task) { try { p.task.cancel(); } catch (e) { } } p.canvas.width = p.canvas.height = 0; p.canvas.remove(); p.canvas = null; p.rkey = null; } });
+    const order = [...vis, ...near.filter(p => !vis.includes(p))];
+    for (const p of order) await renderPage(p);
+    for (const p of vis) await renderDetail(p);
+  } catch (e) { if (e && e.name !== 'RenderingCancelledException') console.warn(e); }
+  renderBusy = false;
+  if (renderAgain) { renderAgain = false; scheduleRender(); }
+}
+function pageRenderScale(p) {
+  const want = S.zoom * DPR();
+  const capped = Math.sqrt(MAX_CANVAS_PX / (p.w * p.h));
+  return Math.min(want, capped);
+}
+async function renderPage(p) {
+  const rs = pageRenderScale(p), R = totalRot(p), key = rs.toFixed(4) + '_' + R;
+  if (p.rkey === key) return;
+  const vp = p.proxy.getViewport({ scale: rs, rotation: R });
+  const c = document.createElement('canvas'); c.className = 'pdf';
+  c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+  const ctx = c.getContext('2d', { alpha: false });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  if (p.task) { try { p.task.cancel(); } catch (e) { } }
+  const task = p.proxy.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE });
+  p.task = task;
+  try { await task.promise; } catch (e) { c.width = c.height = 0; if (e && e.name === 'RenderingCancelledException') return; throw e; }
+  if (p.task !== task) return;
+  p.task = null;
+  if (p.canvas) { p.canvas.width = p.canvas.height = 0; p.canvas.remove(); }
+  p.el.insertBefore(c, p.el.firstChild); p.canvas = c; p.rkey = key;
+}
+async function renderDetail(p) {
+  const dpr = DPR(), want = S.zoom * dpr;
+  if (pageRenderScale(p) >= want * 0.98) { if (p.detail) { p.detail.remove(); p.detail = null; } return; }
+  const vr = $('#viewer').getBoundingClientRect(), pr = p.el.getBoundingClientRect();
+  const x0 = Math.max(0, vr.left - pr.left), y0 = Math.max(0, vr.top - pr.top);
+  const x1 = Math.min(pr.width, vr.right - pr.left), y1 = Math.min(pr.height, vr.bottom - pr.top);
+  if (x1 <= x0 || y1 <= y0) return;
+  const key = [S.zoom, totalRot(p), Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)].join('_');
+  if (p.detail && p.detail.dataset.key === key) return;
+  const c = document.createElement('canvas'); c.className = 'detail';
+  c.width = Math.ceil((x1 - x0) * dpr); c.height = Math.ceil((y1 - y0) * dpr);
+  c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; c.style.width = (x1 - x0) + 'px'; c.style.height = (y1 - y0) + 'px';
+  const vp = p.proxy.getViewport({ scale: want, rotation: totalRot(p), offsetX: -x0 * dpr, offsetY: -y0 * dpr });
+  const ctx = c.getContext('2d', { alpha: false }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  if (p.dtask) { try { p.dtask.cancel(); } catch (e) { } }
+  const t = p.proxy.render({ canvasContext: ctx, viewport: vp, annotationMode: pdfjsLib.AnnotationMode.ENABLE }); p.dtask = t;
+  try { await t.promise; } catch (e) { c.width = c.height = 0; return; }
+  if (p.dtask !== t) return; p.dtask = null;
+  c.dataset.key = key;
+  if (p.detail) { p.detail.width = p.detail.height = 0; p.detail.remove(); }
+  const anchor = p.canvas ? p.canvas.nextSibling : p.el.querySelector('svg.mk');
+  p.el.insertBefore(c, anchor); p.detail = c;
+}
+
+/* ---------- zoom / scroll ---------- */
+function pageAtClient(x, y) {
+  for (const p of S.pages) { const r = p.el.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return p; }
+  return null;
+}
+function nearestPage(x, y) {
+  let best = null, bd = Infinity;
+  for (const p of S.pages) { const r = p.el.getBoundingClientRect(); const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom); const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function clientToBase(p, x, y) { const r = p.el.getBoundingClientRect(); return M.ap(p.Mi, x - r.left, y - r.top); }
+function baseToClient(p, b) { const r = p.el.getBoundingClientRect(); const q = M.ap(p.M, b[0], b[1]); return [q[0] + r.left, q[1] + r.top]; }
+function getAnchor(x, y) { const p = pageAtClient(x, y) || nearestPage(x, y); return p ? { p, b: clientToBase(p, x, y), x, y } : null; }
+function restoreAnchor(a) { if (!a) return; const v = $('#viewer'); const q = baseToClient(a.p, a.b); v.scrollLeft += q[0] - a.x; v.scrollTop += q[1] - a.y; }
+function setZoom(z, cx, cy) {
+  z = clamp(z, 0.05, 12);
+  const v = $('#viewer'), vr = v.getBoundingClientRect();
+  if (cx == null) { cx = vr.left + vr.width / 2; cy = vr.top + vr.height / 2; }
+  const a = getAnchor(cx, cy);
+  S.zoom = z; layoutPages(); restoreAnchor(a); showZoomInd();
+}
+function fitWidth(top) {
+  if (!S.pages.length) return;
+  const v = $('#viewer'), p = S.pages[S.cur] || S.pages[0], s = viewSize(p);
+  const pad = v.clientWidth < 600 ? 12 : 32;
+  const z = (v.clientWidth - pad) / s.w;
+  if (top) { S.zoom = clamp(z, 0.05, 12); layoutPages(); gotoPage(S.cur, true); showZoomInd(); }
+  else { setZoom(z); gotoPage(S.cur, true); }
+}
+function fitPage() {
+  const v = $('#viewer'), p = S.pages[S.cur], s = viewSize(p);
+  S.zoom = clamp(Math.min((v.clientWidth - 24) / s.w, (v.clientHeight - 40) / s.h), 0.05, 12); layoutPages(); gotoPage(S.cur, true); showZoomInd();
+}
+let zoomIndT;
+function showZoomInd() { const z = $('#zoomInd'); z.textContent = Math.round(S.zoom * 100) + '%'; z.classList.add('show'); clearTimeout(zoomIndT); zoomIndT = setTimeout(() => z.classList.remove('show'), 900); }
+function gotoPage(i, instant) {
+  i = clamp(i, 0, S.pages.length - 1); const p = S.pages[i]; if (!p) return;
+  const v = $('#viewer');
+  v.scrollTop = p.el.offsetTop - 10;
+  const cw = v.clientWidth; if (p.el.offsetWidth > cw) v.scrollLeft = p.el.offsetLeft - 8; else v.scrollLeft = (v.scrollWidth - cw) / 2;
+  S.cur = i; updatePageInd(); scheduleRender();
+}
+function updateCurrentPage() {
+  const v = $('#viewer'), vr = v.getBoundingClientRect(), cy = vr.top + vr.height * 0.4;
+  let best = S.cur, bd = Infinity;
+  for (const p of S.pages) { const r = p.el.getBoundingClientRect(); const d = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0; if (d < bd) { bd = d; best = p.idx; } }
+  if (best !== S.cur) { S.cur = best; updatePageInd(); }
+}
+function updatePageInd() {
+  $('#pageInd').textContent = S.pages.length ? (S.cur + 1) + '/' + S.pages.length : '–';
+  $$('.thumb').forEach(t => t.classList.toggle('on', +t.dataset.i === S.cur));
+  if (!$('#tab-markups').classList.contains('hidden') && $('#mkFilter').value === 'page') renderMarkupList();
+}
+function rotatePage(delta = 90) {
+  const p = S.pages[S.cur]; if (!p) return;
+  pushUndo();
+  p.urot = ((p.urot + delta) % 360 + 360) % 360; p.rkey = null; p.mkDirty = true;
+  layoutPages(); gotoPage(S.cur, true); renderThumb(p, true); changed(false);
+}
+
+/* ---------- busy ---------- */
+function showBusy(msg) { showModal({ title: msg, body: '<div class="muted">Please wait…</div>', buttons: [], busy: true }); }
+function hideBusy() { if ($('#modalWrap').dataset.busy) closeModal(); }
+
+/* ===================== markup geometry ===================== */
+const TYPE_NAMES = {
+  pen: 'Pen', hilite: 'Highlight', line: 'Line', arrow: 'Arrow', rect: 'Rectangle', ellipse: 'Ellipse', cloud: 'Cloud', cloudpoly: 'Cloud+', polyline: 'Polyline', polygon: 'Polygon',
+  text: 'Text Box', callout: 'Callout', stamp: 'Stamp', tmhl: 'Text Highlight', tmstrike: 'Strikethrough', tmul: 'Underline',
+  len: 'Length', plen: 'Polylength', area: 'Area', angle: 'Angle', count: 'Count', ftext: 'Text Field', fcheck: 'Checkbox', sig: 'Signature',
+};
+const STAMPS = [
+  { t: 'APPROVED', c: '#00873c' }, { t: 'APPROVED AS NOTED', c: '#00873c' }, { t: 'REJECTED', c: '#d00000' }, { t: 'REVIEWED', c: '#0050d0' },
+  { t: 'REVISE & RESUBMIT', c: '#e06b00' }, { t: 'DRAFT', c: '#666666' }, { t: 'FOR CONSTRUCTION', c: '#0050d0' }, { t: 'NOT FOR CONSTRUCTION', c: '#d00000' },
+  { t: 'PRELIMINARY', c: '#7a3fb0' }, { t: 'VOID', c: '#d00000' }, { t: 'AS-BUILT', c: '#00873c' }, { t: 'CONFIDENTIAL', c: '#d00000' },
+];
+const BOX_TYPES = new Set(['hilite', 'rect', 'ellipse', 'cloud', 'text', 'stamp', 'ftext', 'fcheck', 'sig']);
+const MEASURE_TYPES = new Set(['len', 'plen', 'area', 'angle', 'count']);
+const TEXT_TYPES = new Set(['text', 'callout']);
+const FONT = 'Helvetica, Arial, sans-serif';
+
+const _mctx = document.createElement('canvas').getContext('2d');
+function textW(s, size, bold) { _mctx.font = (bold ? 'bold ' : '') + size + 'px ' + FONT; return _mctx.measureText(s).width; }
+function wrapText(str, size, maxW, bold) {
+  const out = [];
+  String(str || '').split('\n').forEach(par => {
+    const words = par.split(/(\s+)/); let line = '';
+    for (const w of words) {
+      const t = line + w;
+      if (line && textW(t.trimEnd(), size, bold) > maxW && w.trim()) { out.push(line.trimEnd()); line = w.trimStart(); }
+      else line = t;
+      while (textW(line.trimEnd(), size, bold) > maxW && line.trimEnd().length > 1) { // break long words
+        let k = line.length - 1; while (k > 1 && textW(line.slice(0, k), size, bold) > maxW) k--;
+        out.push(line.slice(0, k)); line = line.slice(k);
+      }
+    }
+    out.push(line.trimEnd());
+  });
+  return out;
+}
+function bbox(pts) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[0] > x1) x1 = p[0]; if (p[1] > y1) y1 = p[1]; } return [x0, y0, x1, y1]; }
+function rotL(rot, lx, ly) { const t = -rot * Math.PI / 180, c = Math.round(Math.cos(t) * 1e9) / 1e9, s = Math.round(Math.sin(t) * 1e9) / 1e9; return [lx * c - ly * s, lx * s + ly * c]; }
+function l2b(a, rot, lx, ly) { const r = rotL(rot, lx, ly); return [a[0] + r[0], a[1] + r[1]]; }
+function b2l(a, rot, bx, by) { const r = rotL(-rot, bx - a[0], by - a[1]); return r; }
+function boxFrame(pts, rot) { // local frame of an axis-aligned box: anchor = visual top-left, w/h in local units
+  const [x0, y0, x1, y1] = bbox(pts), dx = x1 - x0, dy = y1 - y0; rot = ((rot || 0) % 360 + 360) % 360;
+  if (rot === 90) return { a: [x0, y1], w: dy, h: dx, rot };
+  if (rot === 180) return { a: [x1, y1], w: dx, h: dy, rot };
+  if (rot === 270) return { a: [x1, y0], w: dy, h: dx, rot };
+  return { a: [x0, y0], w: dx, h: dy, rot: 0 };
+}
+const f2 = v => +v.toFixed(2);
+const P = pts => pts.map((p, i) => (i ? 'L' : 'M') + f2(p[0]) + ' ' + f2(p[1])).join(' ');
+const PC = pts => P(pts) + ' Z';
+function rectPts(pts) { const [x0, y0, x1, y1] = bbox(pts); return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
+function ellipsePath(pts) {
+  const [x0, y0, x1, y1] = bbox(pts), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2, k = 0.5522848;
+  return `M${f2(cx + rx)} ${f2(cy)} C${f2(cx + rx)} ${f2(cy + ry * k)} ${f2(cx + rx * k)} ${f2(cy + ry)} ${f2(cx)} ${f2(cy + ry)} C${f2(cx - rx * k)} ${f2(cy + ry)} ${f2(cx - rx)} ${f2(cy + ry * k)} ${f2(cx - rx)} ${f2(cy)} C${f2(cx - rx)} ${f2(cy - ry * k)} ${f2(cx - rx * k)} ${f2(cy - ry)} ${f2(cx)} ${f2(cy - ry)} C${f2(cx + rx * k)} ${f2(cy - ry)} ${f2(cx + rx)} ${f2(cy - ry * k)} ${f2(cx + rx)} ${f2(cy)} Z`;
+}
+function polyArea(pts) { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+function cloudPath(poly, arc) { // Bluebeam-style revision cloud: outward bulging arcs along each edge
+  if (poly.length < 2) return '';
+  const sgn = polyArea(poly) > 0 ? 1 : -1; // y-down: positive = clockwise on screen
+  let d = '';
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], L = dist(a, b); if (L < 0.01) continue;
+    const n = Math.max(1, Math.round(L / arc)), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+    const nx = uy * sgn, ny = -ux * sgn; // outward normal
+    for (let k = 0; k < n; k++) {
+      const p0 = [a[0] + ux * L * k / n, a[1] + uy * L * k / n], p1 = [a[0] + ux * L * (k + 1) / n, a[1] + uy * L * (k + 1) / n];
+      const seg = L / n, h = seg * 0.62;
+      if (!d) d = 'M' + f2(p0[0]) + ' ' + f2(p0[1]);
+      d += ` C${f2(p0[0] + nx * h - ux * seg * 0.1)} ${f2(p0[1] + ny * h - uy * seg * 0.1)} ${f2(p1[0] + nx * h + ux * seg * 0.1)} ${f2(p1[1] + ny * h + uy * seg * 0.1)} ${f2(p1[0])} ${f2(p1[1])}`;
+    }
+  }
+  return d ? d + ' Z' : '';
+}
+function smoothPath(pts) {
+  if (pts.length < 3) return P(pts.length === 1 ? [pts[0], [pts[0][0] + 0.01, pts[0][1]]] : pts);
+  let d = 'M' + f2(pts[0][0]) + ' ' + f2(pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) { const m = [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]; d += ` Q${f2(pts[i][0])} ${f2(pts[i][1])} ${f2(m[0])} ${f2(m[1])}`; }
+  const l = pts[pts.length - 1]; return d + ` L${f2(l[0])} ${f2(l[1])}`;
+}
+function arrowHead(from, to, w) {
+  const L = Math.max(8, w * 4.5), W = L * 0.42, d = dist(from, to) || 1, ux = (to[0] - from[0]) / d, uy = (to[1] - from[1]) / d;
+  const bx = to[0] - ux * L, by = to[1] - uy * L;
+  return PC([to, [bx - uy * W, by + ux * W], [bx + uy * W, by - ux * W]]);
+}
+/* text primitive: lines inside a local frame */
+function textPrims(fr, str, size, color, op, opts = {}) {
+  const pad = opts.pad != null ? opts.pad : 4, lh = size * 1.2, bold = !!opts.bold;
+  const lines = wrapText(str, size, Math.max(4, fr.w - pad * 2), bold), out = [];
+  let y = pad + size * 0.86;
+  if (opts.valign === 'middle') y = (fr.h - lines.length * lh) / 2 + size * 0.86;
+  lines.forEach(s => {
+    let x = pad; const tw = textW(s, size, bold);
+    if (opts.align === 'center') x = (fr.w - tw) / 2;
+    out.push({ k: 't', at: l2b(fr.a, fr.rot, x, y), rot: fr.rot, s, size, color, op, bold }); y += lh;
+  });
+  return out;
+}
+function labelPrim(c, str, size, rot, color, op, below) { // centered upright label at base point c
+  const tw = textW(str, size, true), ly = below ? size * 1.1 : -size * 0.45;
+  return { k: 't', at: l2b(c, rot, -tw / 2, ly), rot, s: str, size, color, op, bold: true, halo: true };
+}
+
+/* ---------- measurement ---------- */
+function ptsToRealIn(lenPt, factor) { return lenPt / 72 * factor; }
+function fmtLen(inches, unit, prec) {
+  unit = unit || S.scale.unit; prec = prec || S.scale.prec || 8;
+  if (unit === 'ftin') {
+    const neg = inches < 0; let t = Math.round(Math.abs(inches) * prec) / prec;
+    let ft = Math.floor(t / 12 + 1e-9), inch = t - ft * 12; if (inch >= 12 - 1e-9) { ft++; inch = 0; }
+    let whole = Math.floor(inch + 1e-9), num = Math.round((inch - whole) * prec), den = prec;
+    while (num && num % 2 === 0 && den % 2 === 0) { num /= 2; den /= 2; }
+    return (neg ? '-' : '') + ft + "'-" + whole + (num ? ' ' + num + '/' + den : '') + '"';
+  }
+  if (unit === 'ft') return (inches / 12).toFixed(2) + "'";
+  if (unit === 'in') return inches.toFixed(2) + '"';
+  if (unit === 'm') return (inches * 0.0254).toFixed(3) + ' m';
+  if (unit === 'mm') return Math.round(inches * 25.4) + ' mm';
+  return inches.toFixed(2);
+}
+function fmtArea(sqin, unit) {
+  unit = unit || S.scale.unit;
+  if (unit === 'ftin' || unit === 'ft') return (sqin / 144).toFixed(2) + ' sf';
+  if (unit === 'in') return sqin.toFixed(1) + ' sq in';
+  return (sqin * 0.00064516).toFixed(3) + ' m²';
+}
+function polyLen(pts, closed) { let L = 0; for (let i = 1; i < pts.length; i++) L += dist(pts[i - 1], pts[i]); if (closed && pts.length > 2) L += dist(pts[pts.length - 1], pts[0]); return L; }
+function centroid(pts) {
+  const a = polyArea(pts); if (Math.abs(a) < 1e-6) { const b = bbox(pts); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }
+  let cx = 0, cy = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], f = p[0] * q[1] - q[0] * p[1]; cx += (p[0] + q[0]) * f; cy += (p[1] + q[1]) * f; }
+  return [cx / (6 * a), cy / (6 * a)];
+}
+function angleDeg(pts) {
+  if (pts.length < 3) return 0; const [a, v, c] = pts;
+  let t = Math.atan2(c[1] - v[1], c[0] - v[0]) - Math.atan2(a[1] - v[1], a[0] - v[0]);
+  t = Math.abs(t * 180 / Math.PI); if (t > 180) t = 360 - t; return t;
+}
+/* measurement value: {num, unit, text} */
+function measureValue(m) {
+  const f = m.factor || S.scale.factor, u = m.unit || S.scale.unit;
+  if (m.type === 'len') { const v = ptsToRealIn(dist(m.pts[0], m.pts[1] || m.pts[0]), f); return { num: v, text: fmtLen(v, u), csvUnit: 'in' }; }
+  if (m.type === 'plen') { const v = ptsToRealIn(polyLen(m.pts), f); return { num: v, text: fmtLen(v, u), csvUnit: 'in' }; }
+  if (m.type === 'area') { const a = Math.abs(polyArea(m.pts)), s = f / 72, v = a * s * s; const per = ptsToRealIn(polyLen(m.pts, true), f); return { num: v, text: fmtArea(v, u), sub: 'Perim ' + fmtLen(per, u), csvUnit: 'sq in', perim: per }; }
+  if (m.type === 'angle') { const v = angleDeg(m.pts); return { num: v, text: v.toFixed(1) + '°', csvUnit: 'deg' }; }
+  if (m.type === 'count') return { num: m.pts.length, text: m.pts.length + ' ct', csvUnit: 'count' };
+  return null;
+}
+
+/* ---------- primitive generator (shared by screen SVG and PDF export) ---------- */
+function geom(m) {
+  const c = m.color || '#ff0000', w = m.width != null ? m.width : 1, op = m.opacity != null ? m.opacity : 1, fill = m.fill || null, pts = m.pts, out = [];
+  const path = (d, o = {}) => out.push(Object.assign({ k: 'p', d, stroke: c, w, op, fill: null, fop: op }, o));
+  switch (m.type) {
+    case 'pen': path(smoothPath(pts)); break;
+    case 'hilite': path(PC(rectPts(pts)), { stroke: null, fill: c, fop: op, blend: 'multiply' }); break;
+    case 'line': path(P(pts.slice(0, 2))); break;
+    case 'arrow': path(P(pts.slice(0, 2))); path(arrowHead(pts[0], pts[1], w), { stroke: null, fill: c }); break;
+    case 'rect': path(PC(rectPts(pts)), { fill, fop: op * (m.fillOp != null ? m.fillOp : 1) }); break;
+    case 'ellipse': path(ellipsePath(pts), { fill, fop: op * (m.fillOp != null ? m.fillOp : 1) }); break;
+    case 'cloud': path(cloudPath(rectPts(pts), m.arc || 14), { fill, fop: op * (m.fillOp != null ? m.fillOp : 1) }); break;
+    case 'cloudpoly': path(cloudPath(pts, m.arc || 14), { fill, fop: op * (m.fillOp != null ? m.fillOp : 1) }); break;
+    case 'polyline': path(P(pts)); break;
+    case 'polygon': path(PC(pts), { fill, fop: op * (m.fillOp != null ? m.fillOp : 1) }); break;
+    case 'text': {
+      const fr = boxFrame(pts, m.rot);
+      if (fill || w > 0) path(PC(rectPts(pts)), { stroke: w > 0 ? c : null, fill, fop: op });
+      out.push(...textPrims(fr, m.text, m.fs || 12, m.tcolor || c, op)); break;
+    }
+    case 'callout': {
+      const box = pts.slice(1, 3), fr = boxFrame(box, m.rot), r = rectPts(box), tip = pts[0];
+      const cx = (r[0][0] + r[2][0]) / 2, cy = (r[0][1] + r[2][1]) / 2;
+      // leader attaches to nearest edge midpoint
+      const mids = [[cx, r[0][1]], [r[1][0], cy], [cx, r[2][1]], [r[0][0], cy]];
+      let att = mids[0], bd = Infinity; mids.forEach(q => { const d = dist(q, tip); if (d < bd) { bd = d; att = q; } });
+      path(P([att, tip])); path(arrowHead(att, tip, Math.max(w, 1)), { stroke: null, fill: c });
+      path(PC(r), { fill: fill || '#ffffff', fop: op * (fill ? 1 : 0.85) });
+      out.push(...textPrims(fr, m.text, m.fs || 12, m.tcolor || c, op)); break;
+    }
+    case 'stamp': {
+      const fr = boxFrame(pts, m.rot), r = rectPts(pts), ins = Math.min(fr.w, fr.h) * 0.07;
+      path(PC(r), { w: Math.max(1.5, fr.h * 0.06), fill: null });
+      const ir = [[r[0][0] + ins, r[0][1] + ins], [r[2][0] - ins, r[2][1] - ins]];
+      path(PC(rectPts(ir)), { w: Math.max(0.6, fr.h * 0.02) });
+      const sub = m.sub || '', mainH = sub ? fr.h * 0.62 : fr.h;
+      let size = Math.min(mainH * 0.55, (fr.w - ins * 4) / Math.max(1, textW(m.text, 1, true)));
+      const tw = textW(m.text, size, true);
+      out.push({ k: 't', at: l2b(fr.a, fr.rot, (fr.w - tw) / 2, mainH / 2 + size * 0.36 + (sub ? ins * 0.6 : 0)), rot: fr.rot, s: m.text, size, color: c, op, bold: true });
+      if (sub) { let ss = Math.min(fr.h * 0.17, (fr.w - ins * 4) / Math.max(1, textW(sub, 1, false))); const sw = textW(sub, ss, false); out.push({ k: 't', at: l2b(fr.a, fr.rot, (fr.w - sw) / 2, fr.h - ins - ss * 0.55), rot: fr.rot, s: sub, size: ss, color: c, op, bold: false }); }
+      break;
+    }
+    case 'tmhl': (m.quads || []).forEach(q => path(PC(q), { stroke: null, fill: c, fop: op, blend: 'multiply' })); break;
+    case 'tmstrike': case 'tmul': (m.quads || []).forEach(q => { // q = [bl, br, tr, tl]
+      const [bl, br, tr, tl] = q, h = dist(bl, tl), lw = Math.max(0.6, h * 0.08);
+      if (m.type === 'tmstrike') path(P([[(bl[0] + tl[0]) / 2 + (bl[0] - tl[0]) * 0.1, (bl[1] + tl[1]) / 2 + (bl[1] - tl[1]) * 0.1], [(br[0] + tr[0]) / 2 + (br[0] - tr[0]) * 0.1, (br[1] + tr[1]) / 2 + (br[1] - tr[1]) * 0.1]]), { w: lw });
+      else { const dx = (bl[0] - tl[0]) * 0.12, dy = (bl[1] - tl[1]) * 0.12; path(P([[bl[0] + dx, bl[1] + dy], [br[0] + dx, br[1] + dy]]), { w: lw }); }
+    }); break;
+    case 'len': {
+      const [a, b] = [pts[0], pts[1] || pts[0]], d = dist(a, b) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, t = 5 + w;
+      path(P([a, b])); path(P([[a[0] - nx * t, a[1] - ny * t], [a[0] + nx * t, a[1] + ny * t]])); path(P([[b[0] - nx * t, b[1] - ny * t], [b[0] + nx * t, b[1] + ny * t]]));
+      const v = measureValue(m); out.push(labelPrim([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v.text, m.fs || 10, m.rot || 0, c, op)); break;
+    }
+    case 'plen': {
+      path(P(pts)); pts.forEach(q => path(PC([[q[0] - 1.5, q[1] - 1.5], [q[0] + 1.5, q[1] - 1.5], [q[0] + 1.5, q[1] + 1.5], [q[0] - 1.5, q[1] + 1.5]]), { stroke: null, fill: c }));
+      const v = measureValue(m), i = Math.max(1, Math.floor(pts.length / 2)), a = pts[i - 1], b = pts[i] || a;
+      out.push(labelPrim([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v.text, m.fs || 10, m.rot || 0, c, op)); break;
+    }
+    case 'area': {
+      path(PC(pts), { fill: m.fill || c, fop: op * (m.fillOp != null ? m.fillOp : 0.25) });
+      const v = measureValue(m), ce = centroid(pts);
+      out.push(labelPrim(ce, v.text, m.fs || 10, m.rot || 0, c, op)); break;
+    }
+    case 'angle': {
+      if (pts.length < 2) { path(P(pts)); break; }
+      const [a, v] = pts, cc = pts[2] || pts[1]; path(P(pts.length > 2 ? [a, v, cc] : [a, v]));
+      if (pts.length > 2) {
+        const r = Math.min(dist(a, v), dist(cc, v), 30) * 0.6, a1 = Math.atan2(a[1] - v[1], a[0] - v[0]); let a2 = Math.atan2(cc[1] - v[1], cc[0] - v[0]);
+        let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        const arc = []; for (let k = 0; k <= 16; k++) { const t = a1 + da * k / 16; arc.push([v[0] + Math.cos(t) * r, v[1] + Math.sin(t) * r]); }
+        path(P(arc), { w: Math.max(0.5, w * 0.7) });
+        const mid = a1 + da / 2; out.push(labelPrim([v[0] + Math.cos(mid) * (r + 14), v[1] + Math.sin(mid) * (r + 14) + 4], measureValue(m).text, m.fs || 10, m.rot || 0, c, op));
+      }
+      break;
+    }
+    case 'count': {
+      const r = m.r || 7;
+      pts.forEach((q, i) => {
+        path(ellipsePath([[q[0] - r, q[1] - r], [q[0] + r, q[1] + r]]), { fill: c, fop: op * 0.35, w: 1.2 });
+        const s = String(i + 1), sz = r * 1.1, tw = textW(s, sz, true);
+        out.push({ k: 't', at: l2b(q, m.rot || 0, -tw / 2, sz * 0.36), rot: m.rot || 0, s, size: sz, color: c, op, bold: true });
+      });
+      break;
+    }
+    case 'ftext': {
+      const fr = boxFrame(pts, m.rot);
+      path(PC(rectPts(pts)), { stroke: '#4a7bd0', w: 0.8, fill: '#dfe9ff', fop: 0.35 * op, formOnly: true });
+      if (m.value) out.push(...textPrims(fr, m.value, m.fs || 11, c, op, { pad: 2, valign: wrapText(m.value, m.fs || 11, fr.w - 4).length === 1 ? 'middle' : null }));
+      else out.push(...textPrims(fr, m.name || 'Text field', Math.min(9, fr.h * 0.5), '#7f95c0', op, { pad: 2, valign: 'middle' }).map(t => Object.assign(t, { screenOnly: true })));
+      break;
+    }
+    case 'fcheck': {
+      const r = rectPts(pts); path(PC(r), { stroke: c, w: 1, fill: '#ffffff', fop: op });
+      if (m.checked) { const fr = boxFrame(pts, m.rot); const L = (x, y) => l2b(fr.a, fr.rot, fr.w * x, fr.h * y); path(P([L(0.2, 0.52), L(0.42, 0.75), L(0.8, 0.25)]), { w: Math.max(1.2, fr.w * 0.12) }); }
+      break;
+    }
+    case 'sig': {
+      const fr = boxFrame(pts, m.rot);
+      (m.strokes || []).forEach(s => path(smoothPath(s.map(q => l2b(fr.a, fr.rot, q[0] * fr.w, q[1] * fr.h))), { w: m.width || 1.5 }));
+      break;
+    }
+  }
+  return out;
+}
+
+/* ---------- SVG rendering ---------- */
+function primsToSvg(prims, extra = '') {
+  let s = '';
+  for (const p of prims) {
+    if (p.k === 'p') {
+      if (!p.d) continue;
+      s += `<path d="${p.d}" fill="${p.fill || 'none'}"${p.fill ? ` fill-opacity="${p.fop}"` : ''} stroke="${p.stroke || 'none'}"${p.stroke ? ` stroke-width="${p.w}" stroke-opacity="${p.op}" stroke-linecap="round" stroke-linejoin="round"` : ''}${p.blend ? ' style="mix-blend-mode:multiply"' : ''}${extra}/>`;
+    } else if (p.k === 't') {
+      const tx = `translate(${f2(p.at[0])} ${f2(p.at[1])})` + (p.rot ? ` rotate(${-p.rot})` : '');
+      s += `<text transform="${tx}" font-family="${FONT}" font-size="${p.size}"${p.bold ? ' font-weight="bold"' : ''} fill="${p.color}" fill-opacity="${p.op}"${p.halo ? ' stroke="#fff" stroke-width="' + f2(p.size * 0.22) + '" stroke-opacity="0.85" paint-order="stroke" stroke-linejoin="round"' : ''} xml:space="preserve">${esc(p.s)}</text>`;
+    }
+  }
+  return s;
+}
+function layerVisible(id) { const l = S.layers.find(l => l.id === id); return !l || l.visible; }
+function renderMarkups(p) {
+  if (!p || !p.svg) return;
+  let s = '';
+  for (const m of S.markups) if (m.page === p.idx && layerVisible(m.layer)) s += `<g data-id="${m.id}">${primsToSvg(geom(m))}</g>`;
+  p.svg.querySelector('.mkg').innerHTML = s; p.mkDirty = false;
+}
+function renderDraft() {
+  S.pages.forEach(p => { const g = p.svg && p.svg.querySelector('.draftg'); if (g && g.firstChild && (!S.draft || !S.draft.m || S.draft.m.page !== p.idx)) g.innerHTML = ''; });
+  const d = S.draft; if (!d) { hideLoupe(); return; }
+  if (!d.m) return;
+  const p = S.pages[d.m.page]; let html = primsToSvg(geom(d.m));
+  const z = S.zoom;
+  if (d.hover && d.m.pts.length) { const last = d.m.pts[d.m.pts.length - 1]; html += `<path d="${P([last, d.hover])}" stroke="${d.m.color}" stroke-width="${1 / z}" stroke-dasharray="${4 / z} ${3 / z}" fill="none"/>`; }
+  if (d.kind === 'poly' || d.kind === 'poly3') d.m.pts.forEach((q, i) => { html += `<circle cx="${q[0]}" cy="${q[1]}" r="${(i === 0 ? 6 : 4) / z}" fill="#fff" stroke="#3d8ef7" stroke-width="${1.5 / z}"/>`; });
+  if (d.kind === 'tm' || d.kind === 'calib') { const r = rectPts(d.m.pts); if (d.kind === 'tm') html += `<path d="${PC(r)}" fill="#3d8ef7" fill-opacity="0.12" stroke="#3d8ef7" stroke-width="${1 / z}" stroke-dasharray="${4 / z}"/>`; }
+  p.svg.querySelector('.draftg').innerHTML = html;
+}
+function markDirtyAll() { S.pages.forEach(p => p.mkDirty = true); }
+function rerenderMarkups(pageIdx) {
+  if (pageIdx != null) { const p = S.pages[pageIdx]; if (p) renderMarkups(p); }
+  else { markDirtyAll(); visiblePages($('#viewer').clientHeight * 1.2).forEach(renderMarkups); }
+  renderSelection();
+}
+
+/* ---------- selection overlay ---------- */
+function handlesFor(m) {
+  if (['pen', 'sig', 'tmhl', 'tmstrike', 'tmul'].includes(m.type)) return [];
+  if (m.type === 'callout') return [0, 1, 2];
+  return m.pts.map((_, i) => i);
+}
+function markupBBox(m) {
+  if (m.quads && m.quads.length) return bbox(m.quads.flat());
+  let b = bbox(m.pts);
+  if (m.type === 'count') { const r = m.r || 7; b = [b[0] - r, b[1] - r, b[2] + r, b[3] + r]; }
+  return b;
+}
+function renderSelection() {
+  S.pages.forEach(p => { if (p.selSvg && p.selSvg.firstChild) p.selSvg.innerHTML = ''; });
+  const m = S.markups.find(x => x.id === S.sel); if (!m) return;
+  const p = S.pages[m.page]; if (!p || !p.M) return;
+  const b = markupBBox(m), corners = rectPts([[b[0], b[1]], [b[2], b[3]]]).map(q => M.ap(p.M, q[0], q[1]));
+  let s = `<path d="${PC(corners)}" fill="none" stroke="#3d8ef7" stroke-width="1.2" stroke-dasharray="5 3"/>`;
+  const hr = IS_TOUCH ? 9 : 6;
+  handlesFor(m).forEach(i => { const q = M.ap(p.M, m.pts[i][0], m.pts[i][1]); s += `<circle cx="${f2(q[0])}" cy="${f2(q[1])}" r="${hr}" fill="#fff" stroke="#3d8ef7" stroke-width="2"/>`; });
+  p.selSvg.innerHTML = s;
+}
+
+/* ---------- hit testing (base coords) ---------- */
+function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy; let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0; t = clamp(t, 0, 1); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+function polyDist(p, pts, closed) { let d = Infinity; for (let i = 1; i < pts.length; i++) d = Math.min(d, segDist(p, pts[i - 1], pts[i])); if (closed && pts.length > 2) d = Math.min(d, segDist(p, pts[pts.length - 1], pts[0])); if (pts.length === 1) d = dist(p, pts[0]); return d; }
+function inPoly(p, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function inBox(p, pts, pad = 0) { const b = bbox(pts); return p[0] >= b[0] - pad && p[0] <= b[2] + pad && p[1] >= b[1] - pad && p[1] <= b[3] + pad; }
+function hitMarkup(m, p, tol) {
+  const t = m.type, pts = m.pts, w = (m.width || 1) / 2 + tol;
+  switch (t) {
+    case 'pen': case 'polyline': case 'plen': case 'line': case 'arrow': case 'len': case 'angle': return polyDist(p, pts, false) <= w;
+    case 'rect': case 'ellipse': case 'cloud': return m.fill ? inBox(p, pts, tol) : polyDist(p, rectPts(pts), true) <= w + (t === 'cloud' ? 6 : 0);
+    case 'polygon': case 'cloudpoly': return m.fill ? (inPoly(p, pts) || polyDist(p, pts, true) <= w) : polyDist(p, pts, true) <= w + (t === 'cloudpoly' ? 6 : 0);
+    case 'area': return inPoly(p, pts) || polyDist(p, pts, true) <= w;
+    case 'callout': return inBox(p, pts.slice(1, 3), tol) || segDist(p, pts[0], [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2]) <= w;
+    case 'count': return pts.some(q => dist(q, p) <= (m.r || 7) + tol);
+    case 'tmhl': case 'tmstrike': case 'tmul': return (m.quads || []).some(q => inPoly(p, q) || polyDist(p, q, true) <= tol);
+    default: return inBox(p, pts, tol);
+  }
+}
+function hitTest(page, b, tol) {
+  for (let i = S.markups.length - 1; i >= 0; i--) { const m = S.markups[i]; if (m.page === page.idx && layerVisible(m.layer) && hitMarkup(m, b, tol)) return m; }
+  return null;
+}
+
+/* ===================== tools & input ===================== */
+const TOOLS = {
+  pan: { n: 'Pan', i: 'hand', k: 'pan' }, select: { n: 'Select', i: 'cursor', k: 'select' },
+  pen: { n: 'Pen', i: 'pen', k: 'free' }, hilite: { n: 'Highlight', i: 'hilite', k: 'drag' },
+  tmhl: { n: 'Text Highlight', i: 'tmhl', k: 'tm' }, tmstrike: { n: 'Strikethrough', i: 'tmstrike', k: 'tm' }, tmul: { n: 'Underline', i: 'tmul', k: 'tm' },
+  line: { n: 'Line', i: 'line', k: 'drag' }, arrow: { n: 'Arrow', i: 'arrow', k: 'drag' }, rect: { n: 'Rectangle', i: 'rect', k: 'drag' }, ellipse: { n: 'Ellipse', i: 'ellipse', k: 'drag' },
+  cloud: { n: 'Cloud', i: 'cloud', k: 'drag' }, cloudpoly: { n: 'Cloud+', i: 'cloudpoly', k: 'poly', min: 3, closed: true },
+  polyline: { n: 'Polyline', i: 'polyline', k: 'poly', min: 2 }, polygon: { n: 'Polygon', i: 'polygon', k: 'poly', min: 3, closed: true },
+  text: { n: 'Text Box', i: 'text', k: 'drag' }, callout: { n: 'Callout', i: 'callout', k: 'drag' }, stamp: { n: 'Stamp', i: 'stamp', k: 'tap' },
+  calib: { n: 'Calibrate', i: 'calib', k: 'drag' }, len: { n: 'Length', i: 'len', k: 'drag' }, plen: { n: 'Polylength', i: 'plen', k: 'poly', min: 2 },
+  area: { n: 'Area', i: 'area', k: 'poly', min: 3, closed: true }, angle: { n: 'Angle', i: 'angle', k: 'poly3' }, count: { n: 'Count', i: 'count', k: 'poly', min: 1, count: true },
+  ftext: { n: 'Text Field', i: 'ftext', k: 'drag' }, fcheck: { n: 'Checkbox', i: 'fcheck', k: 'tap' }, sig: { n: 'Signature', i: 'sig', k: 'tap' },
+};
+const LOUPE_TOOLS = new Set(['line', 'arrow', 'len', 'plen', 'area', 'angle', 'calib', 'polyline', 'polygon', 'cloudpoly', 'count']);
+const DEFAULT_STYLES = {
+  pen: { color: '#ff0000', width: 2, opacity: 1 }, hilite: { color: '#ffff00', opacity: 1 }, tmhl: { color: '#ffff00', opacity: 1 }, tmstrike: { color: '#ff0000', opacity: 1 }, tmul: { color: '#0000ff', opacity: 1 },
+  line: { color: '#ff0000', width: 2, opacity: 1 }, arrow: { color: '#ff0000', width: 2, opacity: 1 }, rect: { color: '#ff0000', width: 2, opacity: 1, fill: null },
+  ellipse: { color: '#ff0000', width: 2, opacity: 1, fill: null }, cloud: { color: '#ff0000', width: 2, opacity: 1, fill: null }, cloudpoly: { color: '#ff0000', width: 2, opacity: 1, fill: null },
+  polyline: { color: '#ff0000', width: 2, opacity: 1 }, polygon: { color: '#ff0000', width: 2, opacity: 1, fill: null },
+  text: { color: '#ff0000', width: 0, opacity: 1, fill: null, fs: 12 }, callout: { color: '#ff0000', width: 1, opacity: 1, fill: null, fs: 12 },
+  len: { color: '#0050ff', width: 1, opacity: 1, fs: 10 }, plen: { color: '#0050ff', width: 1, opacity: 1, fs: 10 }, area: { color: '#00a000', width: 1, opacity: 1, fs: 10 },
+  angle: { color: '#c000c0', width: 1, opacity: 1, fs: 10 }, count: { color: '#ff0000', width: 1, opacity: 1 }, calib: { color: '#ff8000', width: 1, opacity: 1 },
+  ftext: { color: '#000000', opacity: 1, fs: 11 }, fcheck: { color: '#000000', opacity: 1 }, sig: { color: '#0b1f8a', width: 1.5, opacity: 1 }, stamp: { opacity: 1 },
+};
+const styleFor = t => Object.assign({}, DEFAULT_STYLES[t] || {}, S.prefs.styles[t] || {});
+
+function setTool(t) {
+  finishDraft(true);
+  S.tool = t;
+  const v = $('#viewer'); v.classList.toggle('tool-pan', t === 'pan'); v.classList.toggle('tool-draw', !['pan', 'select'].includes(t));
+  if (t !== 'select' && t !== 'pan') { S.sel = null; renderSelection(); }
+  updateToolbar(); renderProps();
+  if (t === 'calib') toast('Drag between two points of known distance');
+  else if (t === 'sig' && !S.prefs.sig) openSignaturePad();
+  else if (TOOLS[t] && TOOLS[t].k === 'poly') toast(IS_TOUCH ? 'Tap to add points, then Finish' : 'Click to add points; double-click or Enter to finish');
+  else if (TOOLS[t] && TOOLS[t].k === 'tm') toast('Drag across text to mark it up');
+}
+function newMarkup(type, page, pts, extra = {}) {
+  const st = styleFor(type), p = S.pages[page];
+  return Object.assign({ id: uid(), type, page, pts, layer: S.activeLayer, author: S.prefs.author || 'User', date: new Date().toISOString(), rot: totalRot(p), color: st.color, width: st.width, opacity: st.opacity != null ? st.opacity : 1, fill: st.fill || null, fs: st.fs }, extra);
+}
+function commitMarkup(m) { pushUndo(); S.markups.push(m); changed(); rerenderMarkups(m.page); return m; }
+
+/* ---------- pointer handling ---------- */
+const ptrs = new Map();
+let gesture = null; // {type:'pinch'|'pan'|'draw'|'move'|'vertex'|'tap', ...}
+let lastTap = { t: 0, x: 0, y: 0 };
+function vp() { return $('#viewer'); }
+
+function onPointerDown(e) {
+  if (!S.doc) return;
+  if (e.pointerType === 'mouse' && e.button === 2) return;
+  vp().focus({ preventScroll: true });
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.pointerType });
+  try { vp().setPointerCapture(e.pointerId); } catch (_) { }
+  stopInertia();
+  if (ptrs.size === 2) { startPinch(); e.preventDefault(); return; }
+  if (ptrs.size > 2) return;
+  e.preventDefault();
+  const x = e.clientX, y = e.clientY;
+  const panMode = S.tool === 'pan' || (e.pointerType === 'mouse' && (e.button === 1 || spaceDown));
+  if (panMode) { gesture = { type: 'pan', x0: x, y0: y, lx: x, ly: y, moved: false, samples: [[x, y, performance.now()]], tapSel: S.tool === 'pan' }; vp().classList.add('panning'); return; }
+  if (S.tool === 'select') return selectDown(e, x, y);
+  drawDown(e, x, y);
+}
+function onPointerMove(e) {
+  const pp = ptrs.get(e.pointerId);
+  if (!pp) { if (e.pointerType === 'mouse' && S.draft && S.draft.kind === 'poly') hoverDraft(e); return; }
+  pp.x = e.clientX; pp.y = e.clientY;
+  if (gesture && gesture.type === 'pinch') { movePinch(); return; }
+  if (!gesture) return;
+  e.preventDefault();
+  const x = e.clientX, y = e.clientY;
+  if (gesture.type === 'pan') {
+    const v = vp(); v.scrollLeft -= x - gesture.lx; v.scrollTop -= y - gesture.ly; gesture.lx = x; gesture.ly = y;
+    if (Math.hypot(x - gesture.x0, y - gesture.y0) > 6) gesture.moved = true;
+    gesture.samples.push([x, y, performance.now()]); if (gesture.samples.length > 6) gesture.samples.shift();
+    return;
+  }
+  if (gesture.type === 'draw') return drawMove(e, x, y);
+  if (gesture.type === 'move' || gesture.type === 'vertex') return selectMove(e, x, y);
+}
+function onPointerUp(e) {
+  const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId);
+  if (!had) return;
+  if (gesture && gesture.type === 'pinch') { if (ptrs.size < 2) endPinch(); return; }
+  if (!gesture) return;
+  const g = gesture; gesture = null;
+  const x = e.clientX, y = e.clientY, cancelled = e.type === 'pointercancel';
+  if (g.type === 'pan') {
+    vp().classList.remove('panning');
+    if (!g.moved && !cancelled) { tapAt(x, y, e); }
+    else if (!cancelled) startInertia(g.samples);
+    return;
+  }
+  if (g.type === 'draw') return drawUp(e, x, y, cancelled, g);
+  if (g.type === 'move' || g.type === 'vertex') return selectUp(e, x, y, g);
+}
+/* tap with pan tool or select tool on empty: form interaction + select */
+function tapAt(x, y, e) {
+  const p = pageAtClient(x, y); if (!p) { S.sel = null; renderSelection(); renderProps(); return; }
+  const b = clientToBase(p, x, y), m = hitTest(p, b, (IS_TOUCH ? 10 : 5) / S.zoom);
+  const now = performance.now(), dbl = now - lastTap.t < 350 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25; lastTap = { t: now, x, y };
+  if (m && m.type === 'fcheck') { pushUndo(); m.checked = !m.checked; changed(); rerenderMarkups(m.page); return; }
+  if (m && m.type === 'ftext') { editFieldValue(m); return; }
+  if (m && TEXT_TYPES.has(m.type) && (dbl || S.sel === m.id)) { selectMarkup(m.id); editText(m); return; }
+  if (m) selectMarkup(m.id); else { S.sel = null; renderSelection(); renderProps(); }
+}
+function selectMarkup(id) { S.sel = id; renderSelection(); renderProps(); highlightListItem(); }
+
+/* ---------- inertia ---------- */
+let inertiaRaf = null;
+function startInertia(samples) {
+  if (samples.length < 2) return; const a = samples[0], b = samples[samples.length - 1], dt = b[2] - a[2]; if (dt <= 0 || performance.now() - b[2] > 80) return;
+  let vx = (b[0] - a[0]) / dt * 16, vy = (b[1] - a[1]) / dt * 16; const v = vp();
+  const step = () => { v.scrollLeft -= vx; v.scrollTop -= vy; vx *= 0.94; vy *= 0.94; if (Math.hypot(vx, vy) > 0.4) inertiaRaf = requestAnimationFrame(step); else { inertiaRaf = null; scheduleRender(); } };
+  inertiaRaf = requestAnimationFrame(step);
+}
+function stopInertia() { if (inertiaRaf) cancelAnimationFrame(inertiaRaf); inertiaRaf = null; }
+
+/* ---------- pinch zoom + two finger pan ---------- */
+function twoPts() { const a = [...ptrs.values()]; return [a[0], a[1]]; }
+function startPinch() {
+  // abort any single-pointer action
+  if (gesture && gesture.type === 'draw') abortDrawGesture();
+  if (gesture && (gesture.type === 'move' || gesture.type === 'vertex') && gesture.snap) { restoreSnap(gesture.snap); S.undo.pop(); }
+  hideLoupe();
+  const [a, b] = twoPts(), v = vp(), vr = v.getBoundingClientRect();
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  gesture = { type: 'pinch', d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), m0: [mx, my], z0: S.zoom, anchor: getAnchor(mx, my), sl: v.scrollLeft, st: v.scrollTop, vr, k: 1, m: [mx, my] };
+}
+function movePinch() {
+  const g = gesture, [a, b] = twoPts(); if (!a || !b) return;
+  const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  let k = d / g.d0; k = clamp(g.z0 * k, 0.05, 12) / g.z0; g.k = k; g.m = [mx, my];
+  const cx = g.m0[0] - g.vr.left + g.sl, cy = g.m0[1] - g.vr.top + g.st; // content point under initial midpoint
+  const tx = (mx - g.vr.left + g.sl) - cx * k, ty = (my - g.vr.top + g.st) - cy * k;
+  $('#pages').style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+  $('#zoomInd').textContent = Math.round(g.z0 * k * 100) + '%'; $('#zoomInd').classList.add('show');
+}
+function endPinch() {
+  const g = gesture; gesture = null; $('#pages').style.transform = '';
+  S.zoom = clamp(g.z0 * g.k, 0.05, 12); layoutPages();
+  if (g.anchor) { g.anchor.x = g.m[0]; g.anchor.y = g.m[1]; restoreAnchor(g.anchor); }
+  showZoomInd(); scheduleRender(30);
+  // remaining finger should not start drawing
+  ptrs.clear();
+}
+
+/* ---------- select tool ---------- */
+function selectDown(e, x, y) {
+  const p = pageAtClient(x, y);
+  const sel = S.markups.find(m => m.id === S.sel);
+  if (sel) { // handles first
+    const sp = S.pages[sel.page], hr = IS_TOUCH ? 22 : 10;
+    for (const i of handlesFor(sel)) { const q = baseToClient(sp, sel.pts[i]); if (Math.hypot(q[0] - x, q[1] - y) <= hr) { gesture = { type: 'vertex', m: sel, i, p: sp, snap: snapshot(), moved: false, x0: x, y0: y }; return; } }
+  }
+  if (!p) { gesture = { type: 'pan', x0: x, y0: y, lx: x, ly: y, moved: false, samples: [] }; return; }
+  const b = clientToBase(p, x, y), m = hitTest(p, b, (IS_TOUCH ? 10 : 5) / S.zoom);
+  if (m) {
+    const now = performance.now(), dbl = now - lastTap.t < 350 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25; lastTap = { t: now, x, y };
+    const wasSel = S.sel === m.id;
+    if (S.sel !== m.id) selectMarkup(m.id);
+    gesture = { type: 'move', m, p, b0: b, orig: JSON.parse(JSON.stringify({ pts: m.pts, quads: m.quads })), snap: snapshot(), moved: false, x0: x, y0: y, wasSel, dbl };
+  } else { S.sel = null; renderSelection(); renderProps(); gesture = { type: 'pan', x0: x, y0: y, lx: x, ly: y, moved: false, samples: [[x, y, performance.now()]] }; }
+}
+function selectMove(e, x, y) {
+  const g = gesture;
+  if (!g.moved && Math.hypot(x - g.x0, y - g.y0) < 4) return;
+  if (!g.moved) { g.moved = true; S.undo.push(g.snap); S.redo = []; trimUndo(); updateUndoBtns(); }
+  if (g.type === 'vertex') {
+    let b = clientToBase(g.p, x, y);
+    if (e.shiftKey && g.m.pts.length === 2 && ['line', 'arrow', 'len'].includes(g.m.type)) b = snap45(g.m.pts[1 - g.i], b);
+    g.m.pts[g.i] = b;
+    if (e.pointerType === 'touch' && LOUPE_TOOLS.has(g.m.type)) showLoupe(g.p, x, y);
+  } else {
+    const b = clientToBase(g.p, x, y), dx = b[0] - g.b0[0], dy = b[1] - g.b0[1];
+    g.m.pts = g.orig.pts.map(q => [q[0] + dx, q[1] + dy]);
+    if (g.orig.quads) g.m.quads = g.orig.quads.map(q => q.map(r => [r[0] + dx, r[1] + dy]));
+  }
+  renderMarkups(g.p); renderSelection();
+}
+function selectUp(e, x, y, g) {
+  hideLoupe();
+  if (g.moved) { if (g.m.type === 'text' || g.m.type === 'callout') { } changed(); renderProps(); return; }
+  // tap without move
+  if (g.type === 'move') {
+    const m = g.m;
+    if (m.type === 'fcheck') { pushUndo(); m.checked = !m.checked; changed(); rerenderMarkups(m.page); }
+    else if (m.type === 'ftext' && g.wasSel) editFieldValue(m);
+    else if (TEXT_TYPES.has(m.type) && (g.wasSel || g.dbl)) editText(m);
+  }
+}
+function snap45(a, b) { const d = dist(a, b), t = Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) / (Math.PI / 4)) * Math.PI / 4; return [a[0] + Math.cos(t) * d, a[1] + Math.sin(t) * d]; }
+
+/* ---------- drawing ---------- */
+function drawDown(e, x, y) {
+  const t = S.tool, T = TOOLS[t]; if (!T) return;
+  let p;
+  if (S.draft && (S.draft.kind === 'poly' || S.draft.kind === 'poly3')) p = S.pages[S.draft.m.page];
+  else p = pageAtClient(x, y);
+  if (!p) { gesture = { type: 'pan', x0: x, y0: y, lx: x, ly: y, moved: false, samples: [[x, y, performance.now()]] }; return; }
+  const b = clientToBase(p, x, y);
+  gesture = { type: 'draw', p, x0: x, y0: y, t0: performance.now(), touch: e.pointerType === 'touch' };
+  if (T.k === 'free') { S.draft = { kind: 'free', m: newMarkup('pen', p.idx, [b]) }; }
+  else if (T.k === 'drag' || T.k === 'tm') {
+    const type = t === 'calib' ? 'len' : (T.k === 'tm' ? 'hilite' : t);
+    const m = newMarkup(type, p.idx, [b, b.slice()]);
+    if (t === 'calib') Object.assign(m, styleFor('calib'));
+    if (T.k === 'tm') { m.color = '#3d8ef7'; m.opacity = 0.15; }
+    if (t === 'callout') m.pts = [b, b.slice(), b.slice()];
+    if (t === 'text' || t === 'callout') { m.text = ''; }
+    S.draft = { kind: T.k === 'tm' ? 'tm' : (t === 'calib' ? 'calib' : 'drag'), tool: t, m };
+  } else if (T.k === 'poly' || T.k === 'poly3') {
+    if (!S.draft) { const m = newMarkup(t, p.idx, []); S.draft = { kind: T.k, tool: t, m }; showFinishBar(); }
+    const d = S.draft;
+    // tap near first point closes closed shapes
+    if (T.closed && d.m.pts.length >= T.min) { const q = baseToClient(p, d.m.pts[0]); if (Math.hypot(q[0] - x, q[1] - y) < (IS_TOUCH ? 20 : 10)) { gesture.closeTap = true; return; } }
+    d.m.pts.push(b); gesture.addedPt = true;
+    updateFinishMsg();
+  } else if (T.k === 'tap') { S.draft = { kind: 'tap', tool: t, m: null, b, p }; }
+  if (gesture.touch && LOUPE_TOOLS.has(t)) showLoupe(p, x, y);
+  renderDraft();
+}
+function drawMove(e, x, y) {
+  const d = S.draft, g = gesture; if (!d) return;
+  const p = g.p, b = clientToBase(p, x, y);
+  if (d.kind === 'free') { const l = d.m.pts[d.m.pts.length - 1]; if (dist(l, b) * S.zoom > 1.5) d.m.pts.push(b); }
+  else if (d.kind === 'drag' || d.kind === 'tm' || d.kind === 'calib') {
+    let q = b; if (e.shiftKey && ['line', 'arrow', 'len', 'calib'].includes(d.tool)) q = snap45(d.m.pts[0], b);
+    if (d.tool === 'callout') { d.m.pts[1] = q; d.m.pts[2] = q.slice(); } else d.m.pts[1] = q;
+  }
+  else if ((d.kind === 'poly' || d.kind === 'poly3') && g.addedPt) { d.m.pts[d.m.pts.length - 1] = b; }
+  if (g.touch && LOUPE_TOOLS.has(S.tool)) showLoupe(p, x, y);
+  renderDraft();
+}
+function abortDrawGesture() {
+  const d = S.draft, g = gesture; gesture = null; hideLoupe();
+  if (!d) return;
+  if ((d.kind === 'poly' || d.kind === 'poly3') && g && g.addedPt) { d.m.pts.pop(); if (!d.m.pts.length) { S.draft = null; hideFinishBar(); } }
+  else if (d.kind !== 'poly' && d.kind !== 'poly3') S.draft = null;
+  renderDraft();
+}
+async function drawUp(e, x, y, cancelled, gesture0) {
+  hideLoupe();
+  const d = S.draft; if (!d) return;
+  if (cancelled) { S.draft = d.kind === 'poly' || d.kind === 'poly3' ? d : null; renderDraft(); return; }
+  const tiny = Math.hypot(x - (gesture0.x0 || x), y - (gesture0.y0 || y)) < 6;
+  const m = d.m;
+  if (d.kind === 'free') { S.draft = null; renderDraft(); if (m.pts.length > 1 || tiny) { if (m.pts.length === 1) m.pts.push([m.pts[0][0] + 0.5, m.pts[0][1] + 0.5]); commitMarkup(m); } return; }
+  if (d.kind === 'tap') { S.draft = null; renderDraft(); return placeTapMarkup(d.tool, d.p, d.b); }
+  if (d.kind === 'poly' || d.kind === 'poly3') {
+    if (gesture0.closeTap) return finishDraft();
+    // double-click/double-tap finishes
+    const now = performance.now(), dbl = now - (d.lastUp || 0) < 330 && d.lastUpPt && Math.hypot(x - d.lastUpPt[0], y - d.lastUpPt[1]) < 20;
+    d.lastUp = now; d.lastUpPt = [x, y];
+    if (dbl && d.kind === 'poly' && !TOOLS[d.tool].count) { m.pts.pop(); return finishDraft(); }
+    if (d.kind === 'poly3' && m.pts.length >= 3) return finishDraft();
+    renderDraft(); updateFinishMsg(); return;
+  }
+  // drag kinds
+  S.draft = null; renderDraft();
+  const p = S.pages[m.page], z = S.zoom;
+  const dragLen = dist(m.pts[0], m.pts[m.pts.length - 1]) * z;
+  if (d.kind === 'tm') return createTextMarkup(d.tool, p, m.pts);
+  if (d.kind === 'calib') { if (dragLen < 8) return toast('Drag a longer line to calibrate'); return calibrateFrom(m.pts); }
+  if (d.tool === 'text') {
+    if (dragLen < 12) { const fr = { a: m.pts[0], rot: m.rot }; m.pts = [m.pts[0], l2b(m.pts[0], m.rot, 160, (m.fs || 12) * 1.2 + 8)]; }
+    commitMarkup(m); return editText(m, true);
+  }
+  if (d.tool === 'callout') {
+    const tip = m.pts[0]; let a = m.pts[1];
+    if (dragLen < 12) a = l2b(tip, m.rot, 30, -50);
+    const w = 140, h = (m.fs || 12) * 1.2 + 8;
+    // box placed so its nearest edge starts at drag end, extending away from tip
+    const la = b2l(tip, m.rot, a[0], a[1]);
+    const lx0 = la[0] >= 0 ? la[0] : la[0] - w, ly0 = la[1] - h / 2;
+    m.pts = [tip, l2b(tip, m.rot, lx0, ly0), l2b(tip, m.rot, lx0 + w, ly0 + h)];
+    commitMarkup(m); return editText(m, true);
+  }
+  if (dragLen < 4) return; // ignore taps for shapes
+  if (d.tool === 'ftext') { m.name = 'Text' + (S.markups.filter(x => x.type === 'ftext').length + 1); m.value = ''; }
+  if (MEASURE_TYPES.has(m.type)) { m.factor = S.scale.factor; m.unit = S.scale.unit; }
+  commitMarkup(m);
+}
+async function placeTapMarkup(tool, p, b) {
+  const rot = totalRot(p);
+  if (tool === 'stamp') {
+    const st = STAMPS.find(s => s.t === S.stamp) || { t: S.stamp, c: '#d00000' };
+    const sub = (S.prefs.author || 'User') + ' · ' + new Date().toLocaleDateString();
+    const h = clamp(Math.min(p.w, p.h) * 0.045, 40, 90), w = Math.max(h * 2.6, textW(st.t, h * 0.4, true) + h * 0.6);
+    const m = newMarkup('stamp', p.idx, [l2b(b, rot, -w / 2, -h / 2), l2b(b, rot, w / 2, h / 2)], { text: st.t, sub, color: st.c });
+    commitMarkup(m); selectMarkup(m.id); return;
+  }
+  if (tool === 'fcheck') { const s = 12; const m = newMarkup('fcheck', p.idx, [l2b(b, rot, -s / 2, -s / 2), l2b(b, rot, s / 2, s / 2)], { checked: true, name: 'Check' + (S.markups.filter(x => x.type === 'fcheck').length + 1) }); commitMarkup(m); return; }
+  if (tool === 'sig') {
+    if (!S.prefs.sig) { const ok = await openSignaturePad(); if (!ok) return; }
+    const sg = S.prefs.sig, w = 150, h = w * sg.h / sg.w;
+    const m = newMarkup('sig', p.idx, [l2b(b, rot, -w / 2, -h / 2), l2b(b, rot, w / 2, h / 2)], { strokes: sg.strokes });
+    commitMarkup(m); selectMarkup(m.id); return;
+  }
+}
+function hoverDraft(e) {
+  const d = S.draft; if (!d || !d.m.pts.length) return;
+  const p = S.pages[d.m.page]; d.hover = clientToBase(p, e.clientX, e.clientY);
+  if (e.shiftKey) d.hover = snap45(d.m.pts[d.m.pts.length - 1], d.hover);
+  renderDraft();
+}
+function finishDraft(silent) {
+  const d = S.draft; if (!d) return;
+  hideFinishBar();
+  S.draft = null; renderDraft();
+  if (d.kind !== 'poly' && d.kind !== 'poly3') return;
+  const T = TOOLS[d.tool], m = d.m;
+  // dedupe consecutive near-identical points
+  const tol = 2 / S.zoom; m.pts = m.pts.filter((q, i) => i === 0 || dist(q, m.pts[i - 1]) > tol || T.count);
+  const min = d.kind === 'poly3' ? 3 : T.min;
+  if (m.pts.length < min) { if (!silent && m.pts.length) toast('Not enough points'); return; }
+  if (MEASURE_TYPES.has(m.type)) { m.factor = S.scale.factor; m.unit = S.scale.unit; }
+  commitMarkup(m);
+}
+function cancelDraft() { S.draft = null; hideFinishBar(); renderDraft(); }
+function showFinishBar() { $('#finishBar').classList.remove('hidden'); updateFinishMsg(); }
+function hideFinishBar() { $('#finishBar').classList.add('hidden'); }
+function updateFinishMsg() {
+  const d = S.draft; if (!d) return; const n = d.m.pts.length;
+  let msg = TOOLS[d.tool].n + ': ' + n + ' pt' + (n === 1 ? '' : 's');
+  if (MEASURE_TYPES.has(d.m.type) && n > 1) { const mv = measureValue(Object.assign({}, d.m, { factor: S.scale.factor, unit: S.scale.unit })); if (mv) msg += ' · ' + mv.text; }
+  $('#finishMsg').textContent = msg;
+}
+
+/* ---------- text markup (snap to PDF text) ---------- */
+async function getPageText(p) {
+  if (p.text) return p.text;
+  const tc = await p.proxy.getTextContent(); const items = [];
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const t = it.transform, ul = Math.hypot(t[0], t[1]) || 1, vl = Math.hypot(t[2], t[3]) || 1;
+    const u = [t[0] / ul, t[1] / ul], v = [t[2] / vl, t[3] / vl], h = it.height || vl, w = it.width;
+    const o = [t[4], t[5] - h * 0.22], top = h * 1.05; // include descenders
+    const pdfQ = [o, [o[0] + u[0] * w, o[1] + u[1] * w], [o[0] + u[0] * w + v[0] * top, o[1] + u[1] * w + v[1] * top], [o[0] + v[0] * top, o[1] + v[1] * top]];
+    items.push({ str: it.str, w, q: pdfQ.map(q => p.v0.convertToViewportPoint(q[0], q[1])) });
+  }
+  p.text = items; return items;
+}
+async function createTextMarkup(tool, p, pts) {
+  const r = bbox(pts), items = await getPageText(p), quads = [], words = [];
+  const sel = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+  for (const it of items) {
+    const ib = bbox(it.q); if (ib[2] < r[0] || ib[0] > r[2] || ib[3] < r[1] || ib[1] > r[3]) continue;
+    // require vertical overlap with item's mid-line (avoid grabbing lines barely touched)
+    const [bl, br, tr, tl] = it.q, ax = [br[0] - bl[0], br[1] - bl[1]], L = Math.hypot(ax[0], ax[1]) || 1, ux = ax[0] / L, uy = ax[1] / L;
+    const midA = [(bl[0] + tl[0]) / 2, (bl[1] + tl[1]) / 2], midB = [(br[0] + tr[0]) / 2, (br[1] + tr[1]) / 2];
+    const ts = []; // param range of the mid-line inside selection rect
+    for (let k = 0; k <= 40; k++) { const q = [midA[0] + (midB[0] - midA[0]) * k / 40, midA[1] + (midB[1] - midA[1]) * k / 40]; if (inBox(q, [[r[0], r[1]], [r[2], r[3]]])) ts.push(k / 40); }
+    if (!ts.length) continue;
+    let t0 = Math.min(...ts), t1 = Math.max(...ts); const n = it.str.length;
+    t0 = Math.floor(t0 * n + 0.15) / n; t1 = Math.ceil(t1 * n - 0.15) / n; if (t1 <= t0) continue;
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    quads.push([lerp(bl, br, t0), lerp(bl, br, t1), lerp(tl, tr, t1), lerp(tl, tr, t0)]);
+    words.push(it.str.slice(Math.round(t0 * n), Math.round(t1 * n)).trim());
+  }
+  const type = tool, m = newMarkup(type, p.idx, [], {});
+  if (!quads.length) { // fall back to drawn rectangle in view orientation
+    if (dist(pts[0], pts[1]) * S.zoom < 6) return;
+    const fr = boxFrame(pts, totalRot(p)); quads.push([l2b(fr.a, fr.rot, 0, fr.h), l2b(fr.a, fr.rot, fr.w, fr.h), l2b(fr.a, fr.rot, fr.w, 0), fr.a]);
+    toast('No text found – marked the dragged area');
+  }
+  m.quads = quads; m.pts = [[bbox(quads.flat())[0], bbox(quads.flat())[1]], [bbox(quads.flat())[2], bbox(quads.flat())[3]]];
+  m.text = words.filter(Boolean).join(' '); commitMarkup(m);
+}
+
+/* ---------- loupe ---------- */
+function showLoupe(p, x, y) {
+  const lc = $('#loupe'); if (!p.canvas) return;
+  const wrap = $('#viewerWrap').getBoundingClientRect(), pr = p.el.getBoundingClientRect();
+  const sx = p.canvas.width / pr.width, px = (x - pr.left) * sx, py = (y - pr.top) * sx, src = 30 * sx;
+  const ctx = lc.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 240, 240);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(p.canvas, px - src, py - src, src * 2, src * 2, 0, 0, 240, 240);
+  // overlay markups in loupe (draft line) – simple crosshair
+  ctx.strokeStyle = '#ff0000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(120, 95); ctx.lineTo(120, 145); ctx.moveTo(95, 120); ctx.lineTo(145, 120); ctx.stroke();
+  let lx = x - wrap.left - 60, ly = y - wrap.top - 150; if (ly < 4) ly = y - wrap.top + 40; lx = clamp(lx, 4, wrap.width - 124);
+  lc.style.left = lx + 'px'; lc.style.top = ly + 'px'; lc.classList.remove('hidden');
+}
+function hideLoupe() { $('#loupe').classList.add('hidden'); }
+
+/* ===================== UI ===================== */
+const GROUPS = [
+  { id: 'pan', n: 'Pan', tools: ['pan'] }, { id: 'select', n: 'Select', tools: ['select'] },
+  { id: 'markup', n: 'Markup', tools: ['pen', 'hilite', 'tmhl', 'tmstrike', 'tmul'] },
+  { id: 'shapes', n: 'Shapes', tools: ['line', 'arrow', 'rect', 'ellipse', 'cloud', 'cloudpoly', 'polyline', 'polygon'] },
+  { id: 'text', n: 'Text', tools: ['text', 'callout'] },
+  { id: 'stamp', n: 'Stamps', tools: ['stamp'], stamps: true },
+  { id: 'measure', n: 'Measure', tools: ['len', 'plen', 'area', 'angle', 'count', 'calib'], scaleBtn: true },
+  { id: 'forms', n: 'Forms', tools: ['ftext', 'fcheck', 'sig'], sigBtn: true },
+];
+const groupLast = {};
+function buildToolbar() {
+  const tb = $('#toolbar'); tb.innerHTML = '';
+  GROUPS.forEach(g => {
+    const b = el('button', { class: 'tgrp', 'data-g': g.id, title: g.n });
+    b.addEventListener('click', ev => {
+      if (g.tools.length === 1 && !g.stamps) { setTool(g.tools[0]); hidePopup(); return; }
+      if (!$('#popup').classList.contains('hidden') && $('#popup').dataset.g === g.id) { hidePopup(); return; }
+      openPopup(g, b);
+    });
+    tb.appendChild(b);
+  });
+  updateToolbar();
+}
+function updateToolbar() {
+  GROUPS.forEach(g => {
+    const b = $(`.tgrp[data-g="${g.id}"]`); if (!b) return;
+    const active = g.tools.includes(S.tool); if (active) groupLast[g.id] = S.tool;
+    const t = groupLast[g.id] || g.tools[0];
+    b.classList.toggle('on', active);
+    b.innerHTML = icon(TOOLS[t].i) + `<span class="lbl">${active && g.tools.length > 1 && innerWidth >= 700 ? TOOLS[t].n : g.n}</span>` + (g.tools.length > 1 || g.stamps ? '<span class="caret"></span>' : '');
+  });
+}
+function openPopup(g, anchor) {
+  const pop = $('#popup'); pop.innerHTML = ''; pop.dataset.g = g.id;
+  if (g.stamps) {
+    pop.style.gridTemplateColumns = 'repeat(2,1fr)';
+    STAMPS.forEach(s => { const b = el('button', { class: 'pi' + (S.tool === 'stamp' && S.stamp === s.t ? ' on' : '') }, `<span class="stampprev" style="color:${s.c};border-color:${s.c}">${esc(s.t)}</span>`); b.onclick = () => { S.stamp = s.t; setTool('stamp'); hidePopup(); toast('Tap on the page to place "' + s.t + '"'); }; pop.appendChild(b); });
+    const cb = el('button', { class: 'pi' }, '<span class="stampprev" style="color:#aaa;border-color:#aaa">+ CUSTOM…</span>'); cb.onclick = async () => { hidePopup(); const t = await promptModal('Custom stamp', 'Stamp text', ''); if (t) { S.stamp = t.toUpperCase(); setTool('stamp'); toast('Tap on the page to place the stamp'); } }; pop.appendChild(cb);
+  } else {
+    pop.style.gridTemplateColumns = 'repeat(' + Math.min(3, g.tools.length + (g.scaleBtn || g.sigBtn ? 1 : 0)) + ',1fr)';
+    g.tools.forEach(t => { const b = el('button', { class: 'pi' + (S.tool === t ? ' on' : '') }, icon(TOOLS[t].i) + '<span>' + TOOLS[t].n + '</span>'); b.onclick = () => { setTool(t); hidePopup(); }; pop.appendChild(b); });
+    if (g.scaleBtn) { const b = el('button', { class: 'pi' }, icon('ruler') + '<span>Scale: ' + esc(S.scale.label) + '</span>'); b.onclick = () => { hidePopup(); openScaleDialog(); }; pop.appendChild(b); }
+    if (g.sigBtn) { const b = el('button', { class: 'pi' }, icon('edit') + '<span>New signature</span>'); b.onclick = () => { hidePopup(); openSignaturePad().then(ok => ok && setTool('sig')); }; pop.appendChild(b); }
+  }
+  pop.classList.remove('hidden');
+  const ar = anchor.getBoundingClientRect(), pr = pop.getBoundingClientRect(), tb = $('#toolbar').getBoundingClientRect(), props = $('#props');
+  const bottomRef = props.classList.contains('hidden') ? tb.top : props.getBoundingClientRect().top;
+  pop.style.left = clamp(ar.left + ar.width / 2 - pr.width / 2, 8, innerWidth - pr.width - 8) + 'px';
+  pop.style.top = Math.max(8, bottomRef - pr.height - 8) + 'px';
+}
+function hidePopup() { $('#popup').classList.add('hidden'); }
+
+/* ---------- properties bar ---------- */
+const PALETTE = ['#ff0000', '#ff8000', '#ffff00', '#00a000', '#00c0ff', '#0050ff', '#0000a0', '#8000ff', '#ff00ff', '#804000', '#000000', '#808080', '#c0c0c0', '#ffffff'];
+function propTarget() { const m = S.markups.find(x => x.id === S.sel); if (m) return { m, type: m.type }; if (TOOLS[S.tool] && !['pan', 'select'].includes(S.tool)) return { tool: S.tool, type: S.tool }; return null; }
+function renderProps() {
+  const bar = $('#props'), tg = propTarget();
+  if (!tg) { bar.classList.add('hidden'); return; }
+  const type = tg.type, src = tg.m || styleFor(tg.tool), H = [];
+  const has = k => {
+    if (k === 'color') return !['stamp'].includes(type) || !!tg.m;
+    if (k === 'width') return !['hilite', 'tmhl', 'tmstrike', 'tmul', 'stamp', 'ftext', 'fcheck', 'count'].includes(type) && type !== 'calib';
+    if (k === 'fill') return ['rect', 'ellipse', 'cloud', 'cloudpoly', 'polygon', 'text', 'callout', 'area'].includes(type);
+    if (k === 'fs') return ['text', 'callout', 'len', 'plen', 'area', 'angle', 'ftext'].includes(type);
+    if (k === 'opacity') return type !== 'calib';
+    return true;
+  };
+  if (tg.m) H.push(`<span class="pl"><b>${esc(TYPE_NAMES[type] || type)}</b>${MEASURE_TYPES.has(type) ? ' ' + esc(measureValue(tg.m).text) : ''}</span><span class="sep"></span>`);
+  else H.push(`<span class="pl"><b>${esc(TOOLS[type].n)}</b></span><span class="sep"></span>`);
+  if (has('color')) H.push(`<span class="pl">Color</span><button class="sw" data-p="color" style="background:${src.color || '#f00'}"></button>`);
+  if (has('fill')) H.push(`<span class="pl">Fill</span><button class="sw${src.fill ? '' : ' none'}" data-p="fill" style="background:${src.fill || 'transparent'}"></button>`);
+  if (has('width')) H.push(`<select data-p="width" title="Line width">${[0, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12].filter(v => v > 0 || type === 'text').map(v => `<option value="${v}"${+src.width === v ? ' selected' : ''}>${v === 0 ? 'No border' : v + ' pt'}</option>`).join('')}</select>`);
+  if (has('opacity')) H.push(`<select data-p="opacity" title="Opacity">${[1, 0.8, 0.6, 0.5, 0.4, 0.3, 0.2].map(v => `<option value="${v}"${Math.abs((src.opacity != null ? src.opacity : 1) - v) < 0.01 ? ' selected' : ''}>${Math.round(v * 100)}%</option>`).join('')}</select>`);
+  if (has('fs')) H.push(`<select data-p="fs" title="Font size">${[6, 8, 9, 10, 11, 12, 14, 16, 18, 24, 32, 48].map(v => `<option value="${v}"${+src.fs === v ? ' selected' : ''}>${v} pt</option>`).join('')}</select>`);
+  if (tg.m) {
+    H.push(`<select data-p="layer" title="Layer">${S.layers.map(l => `<option value="${l.id}"${tg.m.layer === l.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select>`);
+    if (TEXT_TYPES.has(type)) H.push(`<button class="tb sm" data-a="edit" title="Edit text">${icon('edit')}</button>`);
+    if (type === 'ftext') H.push(`<button class="tb sm" data-a="fval" title="Fill in">${icon('edit')}</button>`);
+    if (MEASURE_TYPES.has(type) && type !== 'angle' && type !== 'count') H.push(`<button class="btn" data-a="rescale" title="Apply current scale">Use scale</button>`);
+    H.push(`<button class="tb sm" data-a="note" title="Comment">${icon('note')}</button><button class="tb sm" data-a="dup" title="Duplicate">${icon('dup')}</button><button class="tb sm" data-a="del" title="Delete" style="color:#ff6b6b">${icon('trash')}</button>`);
+  }
+  bar.innerHTML = H.join(''); bar.classList.remove('hidden');
+  $$('.sw', bar).forEach(b => b.onclick = () => pickColor(b.dataset.p, b.dataset.p === 'fill'));
+  $$('select', bar).forEach(s => s.onchange = () => setProp(s.dataset.p, s.dataset.p === 'layer' ? s.value : +s.value));
+  $$('[data-a]', bar).forEach(b => b.onclick = () => propAction(b.dataset.a));
+}
+function setProp(k, v) {
+  const tg = propTarget(); if (!tg) return;
+  if (tg.m) {
+    pushUndo(); tg.m[k] = v;
+    if (k === 'color' && TEXT_TYPES.has(tg.m.type)) tg.m.tcolor = null;
+    if (k === 'fs' && tg.m.type === 'text') fitTextBox(tg.m);
+    changed(); rerenderMarkups(tg.m.page); renderMarkupList();
+    S.prefs.styles[tg.m.type] = Object.assign(S.prefs.styles[tg.m.type] || {}, k === 'layer' ? {} : { [k]: v }); savePrefs();
+  } else { S.prefs.styles[tg.tool] = Object.assign(S.prefs.styles[tg.tool] || {}, { [k]: v }); savePrefs(); }
+  renderProps();
+}
+function pickColor(prop, allowNone) {
+  const tg = propTarget(); const cur = tg && (tg.m ? tg.m[prop] : styleFor(tg.tool)[prop]);
+  const body = `<div class="swatches">${allowNone ? `<button data-c="" title="None" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#d33 4px 6px)"${!cur ? ' class="on"' : ''}></button>` : ''}${PALETTE.map(c => `<button data-c="${c}" style="background:${c}"${cur === c ? ' class="on"' : ''}></button>`).join('')}</div><label>Custom</label><input type="color" id="customColor" value="${cur || '#ff0000'}" style="width:100%;height:44px;border:0;background:none">`;
+  showModal({ title: prop === 'fill' ? 'Fill color' : 'Color', body, buttons: [{ t: 'Cancel' }, { t: 'Use custom', primary: true, v: 'custom' }] }).then(v => { if (v === 'custom') setProp(prop, $('#customColor') ? lastCustom : null); });
+  let lastCustom = cur || '#ff0000';
+  $('#customColor').oninput = e => { lastCustom = e.target.value; };
+  $$('#modal .swatches button').forEach(b => b.onclick = () => { closeModal(); setProp(prop, b.dataset.c || null); });
+}
+async function propAction(a) {
+  const m = S.markups.find(x => x.id === S.sel); if (!m) return;
+  if (a === 'del') deleteSelected();
+  else if (a === 'edit') editText(m);
+  else if (a === 'fval') editFieldValue(m);
+  else if (a === 'dup') { pushUndo(); const c = JSON.parse(JSON.stringify(m)); c.id = uid(); const o = 12 / Math.max(S.zoom, 0.5); c.pts = c.pts.map(q => [q[0] + o, q[1] + o]); if (c.quads) c.quads = c.quads.map(q => q.map(r => [r[0] + o, r[1] + o])); S.markups.push(c); changed(); rerenderMarkups(c.page); selectMarkup(c.id); }
+  else if (a === 'note') { const t = await promptModal('Comment', 'Comment for this markup', m.note || '', true); if (t != null) { pushUndo(); m.note = t; changed(); renderMarkupList(); } }
+  else if (a === 'rescale') { pushUndo(); m.factor = S.scale.factor; m.unit = S.scale.unit; changed(); rerenderMarkups(m.page); renderProps(); toast('Measurement updated to ' + S.scale.label); }
+}
+function deleteSelected() { const i = S.markups.findIndex(x => x.id === S.sel); if (i < 0) return; pushUndo(); const pg = S.markups[i].page; S.markups.splice(i, 1); S.sel = null; changed(); rerenderMarkups(pg); renderProps(); }
+
+/* ---------- text editing ---------- */
+function fitTextBox(m) {
+  if (m.type !== 'text' && m.type !== 'callout') return;
+  const box = m.type === 'text' ? m.pts : m.pts.slice(1, 3), fr = boxFrame(box, m.rot), fs = m.fs || 12;
+  const lines = wrapText(m.text, fs, Math.max(4, fr.w - 8)).length, h = Math.max(fr.h, lines * fs * 1.2 + 8);
+  if (h <= fr.h + 0.5 && lines * fs * 1.2 + 8 >= fr.h - fs * 2) return;
+  const nh = lines * fs * 1.2 + 8, a = fr.a, b = l2b(a, fr.rot, fr.w, Math.max(nh, fs * 1.2 + 8));
+  if (m.type === 'text') m.pts = [a, b]; else m.pts = [m.pts[0], a, b];
+}
+async function editText(m, isNew) {
+  const t = await promptModal(isNew ? 'Add text' : 'Edit text', '', m.text || '', true, isNew ? 'Delete' : 'Delete markup');
+  if (t === '__delete__' || (isNew && (t == null || !t.trim()))) { const i = S.markups.indexOf(m); if (i >= 0) { if (isNew) S.undo.pop(); else pushUndo(); S.markups.splice(i, 1); S.sel = null; changed(); rerenderMarkups(m.page); renderProps(); updateUndoBtns(); } return; }
+  if (t == null) return;
+  if (!isNew) pushUndo();
+  m.text = t; fitTextBox(m); changed(); rerenderMarkups(m.page);
+}
+async function editFieldValue(m) {
+  const t = await promptModal('Fill in "' + (m.name || 'field') + '"', 'Value', m.value || '', false);
+  if (t == null) return; pushUndo(); m.value = t; changed(); rerenderMarkups(m.page);
+}
+
+/* ---------- modals ---------- */
+let modalResolve = null;
+function showModal({ title, body, buttons = [{ t: 'OK', primary: true, v: true }], busy, wide }) {
+  const wrap = $('#modalWrap'), mo = $('#modal');
+  if (modalResolve) { const r = modalResolve; modalResolve = null; r(undefined); }
+  mo.style.maxWidth = wide ? '960px' : '';
+  mo.innerHTML = `<h3>${title}</h3><div class="mbody">${body || ''}</div>` + (buttons.length ? `<div class="btns">${buttons.map((b, i) => `<button class="btn${b.primary ? ' primary' : ''}${b.danger ? ' danger' : ''}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>` : '');
+  wrap.classList.remove('hidden'); if (busy) wrap.dataset.busy = '1'; else delete wrap.dataset.busy;
+  return new Promise(res => {
+    modalResolve = res;
+    $$('.btns button', mo).forEach(b => b.onclick = () => { const bt = buttons[+b.dataset.i]; const v = bt.v !== undefined ? bt.v : (bt.primary ? true : null); if (bt.keep) { bt.onClick && bt.onClick(); return; } closeModal(v); });
+  });
+}
+function closeModal(v) { $('#modalWrap').classList.add('hidden'); delete $('#modalWrap').dataset.busy; const r = modalResolve; modalResolve = null; if (r) r(v); }
+function alertModal(title, html) { return showModal({ title, body: '<div>' + html + '</div>' }); }
+async function promptModal(title, label, val, multi, delLabel) {
+  const body = (label ? `<label>${esc(label)}</label>` : '') + (multi ? `<textarea id="pmIn">${esc(val)}</textarea>` : `<input type="text" id="pmIn" value="${esc(val)}" style="width:100%">`);
+  const btns = [{ t: 'Cancel', v: null }, { t: 'OK', primary: true, v: 'ok' }]; if (delLabel) btns.unshift({ t: delLabel, danger: true, v: '__delete__' });
+  const pr = showModal({ title, body, buttons: btns });
+  const inp = $('#pmIn'); setTimeout(() => { inp.focus(); if (inp.setSelectionRange) inp.setSelectionRange(inp.value.length, inp.value.length); }, 60);
+  inp.onkeydown = e => { if (e.key === 'Enter' && (!multi || e.ctrlKey || e.metaKey)) { e.preventDefault(); const v = inp.value; closeModal('ok'); } };
+  let latest = val; inp.oninput = () => latest = inp.value;
+  const r = await pr; if (r === 'ok') return latest; if (r === '__delete__') return '__delete__'; return null;
+}
+
+/* ---------- scale / calibration ---------- */
+const SCALE_PRESETS = [
+  ['1/16" = 1\'-0"', 192], ['3/32" = 1\'-0"', 128], ['1/8" = 1\'-0"', 96], ['3/16" = 1\'-0"', 64], ['1/4" = 1\'-0"', 48], ['3/8" = 1\'-0"', 32], ['1/2" = 1\'-0"', 24], ['3/4" = 1\'-0"', 16], ['1" = 1\'-0"', 12], ['1 1/2" = 1\'-0"', 8], ['3" = 1\'-0"', 4], ['Full size 1:1', 1],
+  ['1" = 10\'', 120], ['1" = 20\'', 240], ['1" = 30\'', 360], ['1" = 40\'', 480], ['1" = 50\'', 600], ['1" = 60\'', 720], ['1" = 100\'', 1200], ['1" = 200\'', 2400],
+  ['1:20', 20], ['1:50', 50], ['1:100', 100], ['1:200', 200], ['1:500', 500],
+];
+function openScaleDialog() {
+  const body = `<label>Preset scale</label><select id="scPreset" style="width:100%"><option value="">— choose —</option>${SCALE_PRESETS.map(([l, f]) => `<option value="${f}"${Math.abs(f - S.scale.factor) < 1e-9 ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+  <label>Units</label><select id="scUnit" style="width:100%">${[['ftin', 'Feet-inches (12\'-3 1/2")'], ['ft', 'Decimal feet'], ['in', 'Inches'], ['m', 'Meters'], ['mm', 'Millimeters']].map(([v, l]) => `<option value="${v}"${S.scale.unit === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+  <label>Precision (ft-in)</label><select id="scPrec" style="width:100%">${[[1, '1"'], [2, '1/2"'], [4, '1/4"'], [8, '1/8"'], [16, '1/16"']].map(([v, l]) => `<option value="${v}"${S.scale.prec === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+  <p class="muted small">Current: <b>${esc(S.scale.label)}</b>. Or use Measure ▸ Calibrate to pick two points of a known distance.</p>
+  <label><input type="checkbox" id="scApply" checked> Apply to existing measurements</label>`;
+  showModal({ title: 'Measurement scale', body, buttons: [{ t: 'Calibrate…', v: 'cal' }, { t: 'Cancel', v: null }, { t: 'Apply', primary: true, v: 'ok' }] }).then(v => {
+    if (v === 'cal') return setTool('calib');
+  });
+  const read = () => ({ f: $('#scPreset').value, u: $('#scUnit').value, p: +$('#scPrec').value, ap: $('#scApply').checked });
+  let st = read(); $$('#modal select, #modal input').forEach(i => i.onchange = () => st = read());
+  const okBtn = $$('#modal .btns button').find(b => b.textContent === 'Apply');
+  okBtn.onclick = () => { st = read(); closeModal(); const f = st.f ? +st.f : S.scale.factor; const lbl = st.f ? SCALE_PRESETS.find(p => p[1] === f)[0] : S.scale.label; setScale(f, lbl, st.u, st.p, st.ap); };
+}
+function setScale(factor, label, unit, prec, applyAll) {
+  pushUndo();
+  S.scale = { factor, label, unit: unit || S.scale.unit, prec: prec || S.scale.prec };
+  if (applyAll) S.markups.forEach(m => { if (MEASURE_TYPES.has(m.type)) { m.factor = factor; m.unit = S.scale.unit; } });
+  changed(); rerenderMarkups(); renderProps(); toast('Scale set: ' + label);
+}
+async function calibrateFrom(pts) {
+  const Lpt = dist(pts[0], pts[1]);
+  const body = `<p class="muted small">Measured ${(Lpt / 72).toFixed(3)}" on paper. Enter the real distance:</p>
+  <div class="fi"><input type="number" id="cFt" inputmode="decimal" placeholder="0" min="0" step="any"><span>ft</span><input type="number" id="cIn" inputmode="decimal" placeholder="0" min="0" step="any"><span>in</span></div>
+  <label>— or metric —</label><div class="fi"><input type="number" id="cM" inputmode="decimal" placeholder="0" step="any"><span>m</span></div>
+  <label>Display units</label><select id="cU" style="width:100%">${[['ftin', 'Feet-inches'], ['ft', 'Decimal feet'], ['in', 'Inches'], ['m', 'Meters'], ['mm', 'Millimeters']].map(([v, l]) => `<option value="${v}"${S.scale.unit === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+  <label><input type="checkbox" id="cAll" checked> Apply to existing measurements</label>`;
+  const vals = {}; const pr = showModal({ title: 'Calibrate', body, buttons: [{ t: 'Cancel', v: null }, { t: 'Set scale', primary: true, v: 'ok' }] });
+  const grab = () => { vals.ft = +$('#cFt').value || 0; vals.inch = +$('#cIn').value || 0; vals.m = +$('#cM').value || 0; vals.u = $('#cU').value; vals.all = $('#cAll').checked; };
+  $$('#modal input, #modal select').forEach(i => { i.oninput = grab; i.onchange = grab; }); grab(); setTimeout(() => $('#cFt').focus(), 60);
+  const r = await pr; if (r !== 'ok') { setTool('len'); return; }
+  let realIn = vals.ft * 12 + vals.inch; let unit = vals.u;
+  if (vals.m > 0) { realIn = vals.m / 0.0254; if (unit === 'ftin' || unit === 'ft') unit = 'm'; }
+  if (!(realIn > 0)) { toast('Enter a distance'); return; }
+  const factor = realIn / (Lpt / 72);
+  const label = 'Calibrated (1" = ' + fmtLen(factor, unit === 'ftin' ? 'ftin' : unit) + ')';
+  setScale(factor, label, unit, S.scale.prec, vals.all); setTool('len');
+}
+
+/* ---------- signature pad ---------- */
+function openSignaturePad() {
+  const body = `<p class="muted small">Sign with your finger, stylus or mouse.</p><canvas id="sigPad"></canvas>`;
+  const pr = showModal({ title: 'Signature', body, buttons: [{ t: 'Clear', keep: true, onClick: () => { strokes = []; draw(); } }, { t: 'Cancel', v: null }, { t: 'Save', primary: true, v: 'ok' }] });
+  const c = $('#sigPad'), dpr = window.devicePixelRatio || 1; c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+  const ctx = c.getContext('2d'); let strokes = [], cur = null;
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left), (e.clientY - r.top)]; };
+  function draw() { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, c.width, c.height); ctx.strokeStyle = '#999'; ctx.beginPath(); ctx.moveTo(10, c.clientHeight - 30); ctx.lineTo(c.clientWidth - 10, c.clientHeight - 30); ctx.stroke(); ctx.strokeStyle = '#0b1f8a'; ctx.lineWidth = 2.5; ctx.lineCap = ctx.lineJoin = 'round'; strokes.forEach(s => { ctx.beginPath(); s.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); }); }
+  draw();
+  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); cur = [pos(e)]; strokes.push(cur); draw(); };
+  c.onpointermove = e => { if (!cur) return; cur.push(pos(e)); draw(); };
+  c.onpointerup = c.onpointercancel = () => { cur = null; };
+  return pr.then(v => {
+    if (v !== 'ok') return false;
+    const pts = strokes.flat(); if (pts.length < 2) { toast('Signature is empty'); return false; }
+    const b = bbox(pts), pad = 4, w = b[2] - b[0] + pad * 2, h = Math.max(10, b[3] - b[1] + pad * 2);
+    S.prefs.sig = { w, h, strokes: strokes.map(s => s.map(q => [+((q[0] - b[0] + pad) / w).toFixed(4), +((q[1] - b[1] + pad) / h).toFixed(4)])) };
+    savePrefs(); toast('Signature saved – tap the page to place it'); return true;
+  });
+}
+
+/* ---------- panels ---------- */
+function togglePanel(force) { const p = $('#panel'); const open = force != null ? force : p.classList.contains('closed'); p.classList.toggle('closed', !open); if (open) refreshPanels(); setTimeout(() => { if (S.doc) { scheduleRender(); } }, 50); }
+function showTab(t) { $$('.tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('.tabbody').forEach(b => b.classList.toggle('hidden', b.id !== 'tab-' + t)); refreshPanels(); }
+function refreshPanels() { if ($('#panel').classList.contains('closed')) return; renderMarkupList(); renderLayers(); thumbObserve(); }
+let thumbObs = null;
+function buildThumbs() {
+  const host = $('#thumbs'); host.innerHTML = '';
+  if (thumbObs) thumbObs.disconnect();
+  thumbObs = new IntersectionObserver(ents => ents.forEach(en => { if (en.isIntersecting) renderThumb(S.pages[+en.target.dataset.i]); }), { root: $('#tab-thumbs'), rootMargin: '200px' });
+  S.pages.forEach(p => { const t = el('div', { class: 'thumb' + (p.idx === S.cur ? ' on' : ''), 'data-i': p.idx }, `<canvas></canvas><span>${p.idx + 1}</span>`); t.onclick = () => { gotoPage(p.idx); if (innerWidth < 900 || innerHeight < 600) togglePanel(false); }; host.appendChild(t); p.thumbEl = t; p.thumbDone = false; });
+  thumbObserve();
+}
+function thumbObserve() { if (thumbObs) S.pages.forEach(p => p.thumbEl && thumbObs.observe(p.thumbEl)); }
+const thumbQ = []; let thumbBusy = false;
+function renderThumb(p, force) { if (!p || (p.thumbDone && !force)) return; p.thumbDone = true; thumbQ.push(p); pumpThumbs(); }
+async function pumpThumbs() {
+  if (thumbBusy) return; thumbBusy = true;
+  while (thumbQ.length) {
+    const p = thumbQ.shift(), c = p.thumbEl && p.thumbEl.querySelector('canvas'); if (!c) continue;
+    const s = viewSize(p), sc = 200 / Math.max(s.w, s.h), vpt = p.proxy.getViewport({ scale: sc, rotation: totalRot(p) });
+    c.width = vpt.width; c.height = vpt.height;
+    try { await p.proxy.render({ canvasContext: c.getContext('2d'), viewport: vpt }).promise; } catch (e) { }
+  }
+  thumbBusy = false;
+}
+function markupSubject(m) { return m.type === 'stamp' ? 'Stamp: ' + m.text : (TYPE_NAMES[m.type] || m.type); }
+function markupValueText(m) { const mv = measureValue(m); if (mv) return mv.text; if (m.type === 'ftext') return m.value || ''; if (m.type === 'fcheck') return m.checked ? 'Checked' : 'Unchecked'; return (m.text || '').replace(/\s+/g, ' ').slice(0, 40); }
+function renderMarkupList() {
+  const host = $('#mkList'); if (!host || $('#panel').classList.contains('closed')) return;
+  const onlyPage = $('#mkFilter').value === 'page';
+  const list = S.markups.filter(m => !onlyPage || m.page === S.cur).slice().sort((a, b) => a.page - b.page);
+  host.innerHTML = list.length ? '' : '<p class="pad muted">No markups yet.</p>';
+  list.forEach(m => {
+    const lay = S.layers.find(l => l.id === m.layer);
+    const it = el('div', { class: 'mk-item' + (m.id === S.sel ? ' on' : ''), 'data-id': m.id }, `<span class="sw" style="background:${m.color || '#f00'}"></span><span class="t">${esc(markupSubject(m))}</span><span class="v">${esc(markupValueText(m))}</span><span class="s">${(measureValue(m) || {}).sub ? esc(measureValue(m).sub) + ' · ' : ''}p.${m.page + 1} · ${esc(m.author || '')} · ${esc(lay ? lay.name : '')}${lay && !lay.visible ? ' (hidden)' : ''} · ${new Date(m.date).toLocaleDateString()}${m.note ? ' · 💬 ' + esc(m.note) : ''}</span>`);
+    it.onclick = () => jumpToMarkup(m); host.appendChild(it);
+  });
+  // totals
+  const tot = {}; S.markups.forEach(m => { const mv = measureValue(m); if (!mv) return; tot[m.type] = (tot[m.type] || 0) + mv.num; });
+  const parts = []; if (tot.len) parts.push('Length Σ ' + fmtLen(tot.len)); if (tot.plen) parts.push('Polylength Σ ' + fmtLen(tot.plen)); if (tot.area) parts.push('Area Σ ' + fmtArea(tot.area)); if (tot.count) parts.push('Count Σ ' + tot.count);
+  $('#mkSummary').innerHTML = `${S.markups.length} markup${S.markups.length === 1 ? '' : 's'} · Scale ${esc(S.scale.label)}` + (parts.length ? '<br>' + parts.map(esc).join(' · ') : '');
+}
+function highlightListItem() { $$('.mk-item').forEach(i => i.classList.toggle('on', i.dataset.id === S.sel)); }
+function jumpToMarkup(m) {
+  const p = S.pages[m.page]; const l = S.layers.find(x => x.id === m.layer); if (l && !l.visible) toast('Markup is on hidden layer "' + l.name + '"');
+  const b = markupBBox(m), c = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+  if (innerWidth < 900 || innerHeight < 600) togglePanel(false);
+  setTimeout(() => {
+    const v = vp(), vr = v.getBoundingClientRect(), q = baseToClient(p, c);
+    v.scrollLeft += q[0] - (vr.left + vr.width / 2); v.scrollTop += q[1] - (vr.top + vr.height / 2);
+    S.cur = m.page; updatePageInd(); if (S.tool !== 'pan') setTool('select'); selectMarkup(m.id); scheduleRender();
+  }, 30);
+}
+function renderLayers() {
+  const host = $('#layerList'); host.innerHTML = '';
+  S.layers.forEach(l => {
+    const n = S.markups.filter(m => m.layer === l.id).length;
+    const r = el('div', { class: 'layer' + (l.id === S.activeLayer ? ' on' : '') }, `<button class="tb sm" data-a="vis" title="Show/hide">${l.visible ? '👁' : '<span style="opacity:.4">👁</span>'}</button><span class="name">${esc(l.name)} <span class="muted small">(${n})</span>${l.id === S.activeLayer ? ' <span class="small">• active</span>' : ''}</span><button class="tb sm" data-a="ren" title="Rename">${icon('edit')}</button>${S.layers.length > 1 ? `<button class="tb sm" data-a="del" title="Delete">${icon('trash')}</button>` : ''}`);
+    r.querySelector('.name').onclick = () => { S.activeLayer = l.id; renderLayers(); renderProps(); changed(false); };
+    r.querySelector('[data-a=vis]').onclick = () => { pushUndo(); l.visible = !l.visible; if (!l.visible && S.sel && S.markups.find(m => m.id === S.sel && m.layer === l.id)) S.sel = null; changed(); rerenderMarkups(); renderLayers(); renderMarkupList(); };
+    r.querySelector('[data-a=ren]').onclick = async () => { const t = await promptModal('Rename layer', 'Name', l.name); if (t) { pushUndo(); l.name = t; changed(); renderLayers(); renderProps(); } };
+    const d = r.querySelector('[data-a=del]'); if (d) d.onclick = async () => { const ok = await showModal({ title: 'Delete layer "' + esc(l.name) + '"?', body: n ? `<p>${n} markup(s) on it will move to "${esc(S.layers.find(x => x.id !== l.id).name)}".</p>` : '', buttons: [{ t: 'Cancel', v: null }, { t: 'Delete', danger: true, v: 'ok' }] }); if (ok !== 'ok') return; pushUndo(); const to = S.layers.find(x => x.id !== l.id).id; S.markups.forEach(m => { if (m.layer === l.id) m.layer = to; }); S.layers = S.layers.filter(x => x !== l); if (S.activeLayer === l.id) S.activeLayer = to; changed(); rerenderMarkups(); renderLayers(); };
+    host.appendChild(r);
+  });
+}
+async function addLayer() { const t = await promptModal('New layer', 'Layer name', 'Layer ' + (S.layers.length + 1)); if (!t) return; pushUndo(); const l = { id: 'L' + uid(), name: t, visible: true }; S.layers.push(l); S.activeLayer = l.id; changed(); renderLayers(); renderProps(); }
+
+/* ---------- menu ---------- */
+function openMenu() {
+  const m = $('#menu'), canShare = !!(navigator.share && navigator.canShare);
+  const items = [
+    ['open', 'Open PDF…', 'Ctrl+O', () => $('#fileInput').click()],
+    ['export', 'Export PDF (flatten markups)…', 'Ctrl+S', () => exportDialog()],
+    ['print', 'Print…', 'Ctrl+P', () => printDoc()], '-',
+    ['compare', 'Compare documents…', '', () => compareDialog()],
+    ['ruler', 'Measurement scale…', '', () => openScaleDialog()],
+    ['csv', 'Export markups list (CSV)', '', () => exportCsv()],
+    ['save', 'Save markups file (.json)', '', () => exportJson()],
+    ['open', 'Load markups file (.json)…', '', () => $('#fileInputJson').click()], '-',
+    ['user', 'Author name: ' + esc(S.prefs.author || 'User'), '', async () => { const t = await promptModal('Author name', 'Shown on markups and stamps', S.prefs.author || ''); if (t != null) { S.prefs.author = t; savePrefs(); } }],
+    ['trash', 'Clear all markups', '', async () => { if (!S.markups.length) return; const ok = await showModal({ title: 'Clear all markups?', body: '<p>This can be undone with Undo.</p>', buttons: [{ t: 'Cancel', v: null }, { t: 'Clear', danger: true, v: 'ok' }] }); if (ok === 'ok') { pushUndo(); S.markups = []; S.sel = null; changed(); rerenderMarkups(); renderProps(); } }],
+    ['key', 'Keyboard shortcuts', '', () => alertModal('Keyboard shortcuts', SHORTCUTS_HTML)],
+    ['info', 'About', '', () => alertModal('Revu Mobile v1', '<p>Bluebeam-style PDF markup for phone, tablet and desktop. Runs entirely in your browser – files never leave the device.</p><p class="muted small">pdf.js ' + PDFJS_VER + ' · pdf-lib 1.17.1</p>')],
+  ];
+  m.innerHTML = items.map((it, i) => it === '-' ? '<hr>' : `<button data-i="${i}">${icon(it[0])}<span>${it[1]}</span><span class="k">${IS_TOUCH ? '' : it[2]}</span></button>`).join('');
+  $$('button', m).forEach(b => b.onclick = () => { closeMenu(); items[+b.dataset.i][3](); });
+  m.classList.remove('hidden');
+}
+function closeMenu() { $('#menu').classList.add('hidden'); }
+const SHORTCUTS_HTML = `<div class="small" style="columns:2;line-height:1.9">V Select<br>H / Space Pan<br>P Pen<br>L Line<br>A Arrow<br>R Rectangle<br>E Ellipse<br>C Cloud<br>T Text box<br>Q Callout<br>K Stamp<br>M Length<br>Shift+M Area<br>N Count<br>Del Delete<br>Ctrl+Z / Ctrl+Y Undo/Redo<br>Ctrl+D Duplicate<br>+ / − Zoom<br>Ctrl+wheel Zoom<br>0 Fit width<br>PgUp/PgDn Page<br>Enter Finish<br>Esc Cancel<br>Shift Snap 45°</div>`;
+
+/* ---------- undo / redo / persistence ---------- */
+function snapshot() { return JSON.stringify({ markups: S.markups, layers: S.layers, activeLayer: S.activeLayer, scale: S.scale, urot: S.pages.map(p => p.urot) }); }
+function restoreSnap(js) {
+  const o = JSON.parse(js); S.markups = o.markups; S.layers = o.layers; S.activeLayer = o.activeLayer; S.scale = o.scale;
+  let rotChanged = false; (o.urot || []).forEach((r, i) => { if (S.pages[i] && S.pages[i].urot !== r) { S.pages[i].urot = r; S.pages[i].rkey = null; rotChanged = true; renderThumb(S.pages[i], true); } });
+  if (rotChanged) layoutPages();
+  if (S.sel && !S.markups.find(m => m.id === S.sel)) S.sel = null;
+}
+function trimUndo() { if (S.undo.length > 150) S.undo.shift(); }
+function pushUndo() { S.undo.push(snapshot()); S.redo = []; trimUndo(); updateUndoBtns(); }
+function undo() { if (S.draft) { cancelDraft(); return; } if (!S.undo.length) return; S.redo.push(snapshot()); restoreSnap(S.undo.pop()); changed(); rerenderMarkups(); renderProps(); renderLayers(); }
+function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); restoreSnap(S.redo.pop()); changed(); rerenderMarkups(); renderProps(); renderLayers(); }
+function updateUndoBtns() { $('#btnUndo').disabled = !S.undo.length; $('#btnRedo').disabled = !S.redo.length; }
+let saveT;
+function changed(list = true) {
+  updateUndoBtns(); if (list) { renderMarkupList(); }
+  clearTimeout(saveT); saveT = setTimeout(saveToStorage, 400);
+}
+function saveToStorage() {
+  if (!S.fileKey) return;
+  try {
+    const data = { v: 1, markups: S.markups, layers: S.layers, activeLayer: S.activeLayer, scale: S.scale, urot: S.pages.map(p => p.urot), saved: Date.now() };
+    if (!S.markups.length && !S.pages.some(p => p.urot)) localStorage.removeItem(S.fileKey); else localStorage.setItem(S.fileKey, JSON.stringify(data));
+  } catch (e) { toast('Could not auto-save markups (storage full?) – use Save markups file'); }
+}
+function applyData(o) {
+  if (!o || !Array.isArray(o.markups)) return false;
+  S.markups = o.markups.filter(m => m.page < S.pages.length); S.layers = o.layers && o.layers.length ? o.layers : S.layers; S.activeLayer = o.activeLayer || S.layers[0].id; if (o.scale) S.scale = Object.assign({}, S.scale, o.scale);
+  (o.urot || []).forEach((r, i) => { if (S.pages[i]) S.pages[i].urot = r; });
+  return true;
+}
+function restoreFromStorage() { try { const js = localStorage.getItem(S.fileKey); if (!js) return false; return applyData(JSON.parse(js)) && S.markups.length > 0; } catch (e) { return false; } }
+function loadPrefs() { try { Object.assign(S.prefs, JSON.parse(localStorage.getItem('revum:prefs') || '{}')); } catch (e) { } }
+function savePrefs() { try { localStorage.setItem('revum:prefs', JSON.stringify(S.prefs)); } catch (e) { } }
+
+/* ===================== export / print / compare ===================== */
+function hexRgb(h) { h = (h || '#000000').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
+async function buildPdf(opts = {}) {
+  if (!window.PDFLib) throw new Error('pdf-lib failed to load (offline?). Use index-offline.html.');
+  const { PDFDocument, StandardFonts, degrees, BlendMode, LineCapStyle } = PDFLib;
+  const pdf = await PDFDocument.load(S.bytes.slice(0), { ignoreEncryption: true, updateMetadata: false });
+  const font = await pdf.embedFont(StandardFonts.Helvetica), fontB = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const cs = new Set(font.getCharacterSet ? font.getCharacterSet() : []);
+  const clean = s => cs.size ? Array.from(String(s)).map(ch => cs.has(ch.codePointAt(0)) ? ch : (ch === '²' ? '2' : '?')).join('') : s;
+  const pages = pdf.getPages(); const form = opts.fillable ? pdf.getForm() : null; const names = new Set();
+  const uname = n => { let b = (n || 'Field').replace(/[.\s]/g, '_'), k = b, i = 2; while (names.has(k)) k = b + '_' + i++; names.add(k); return k; };
+  S.pages.forEach((sp, i) => {
+    const page = pages[i]; if (!page) return;
+    const R = totalRot(sp); page.setRotation(degrees(R));
+    const vx = sp.view[0], vy = sp.view[3];
+    const toPdf = q => [vx + q[0], vy - q[1]];
+    for (const m of S.markups) {
+      if (m.page !== i || (!opts.includeHidden && !layerVisible(m.layer))) continue;
+      if (form && (m.type === 'ftext' || m.type === 'fcheck')) {
+        const b = bbox(m.pts), a = toPdf([b[0], b[3]]), w = b[2] - b[0], h = b[3] - b[1];
+        try {
+          if (m.type === 'ftext') { const f = form.createTextField(uname(m.name)); if (m.value) f.setText(clean(m.value)); f.addToPage(page, { x: a[0], y: a[1], width: w, height: h, font, borderWidth: 0.5, borderColor: hexRgb('#4a7bd0'), backgroundColor: hexRgb('#eef3ff'), rotate: degrees(m.rot || 0) }); f.setFontSize(m.fs || 11); }
+          else { const f = form.createCheckBox(uname(m.name)); f.addToPage(page, { x: a[0], y: a[1], width: w, height: h, borderWidth: 1, borderColor: hexRgb(m.color), rotate: degrees(m.rot || 0) }); if (m.checked) f.check(); }
+          continue;
+        } catch (e) { console.warn('form field fallback', e); }
+      }
+      for (const pr of geom(m)) {
+        if (pr.screenOnly || (pr.formOnly)) continue;
+        if (pr.k === 'p') {
+          if (!pr.d || (!pr.stroke && !pr.fill)) continue;
+          const o = { x: vx, y: vy };
+          if (pr.stroke) { o.borderColor = hexRgb(pr.stroke); o.borderWidth = pr.w; o.borderOpacity = pr.op; o.borderLineCap = LineCapStyle.Round; }
+          if (pr.fill) { o.color = hexRgb(pr.fill); o.opacity = pr.fop; }
+          if (pr.blend) o.blendMode = BlendMode.Multiply;
+          page.drawSvgPath(pr.d, o);
+        } else if (pr.k === 't') {
+          const s = clean(pr.s); if (!s) continue;
+          const at = toPdf(pr.at);
+          page.drawText(s, { x: at[0], y: at[1], size: pr.size, font: pr.bold ? fontB : font, color: hexRgb(pr.color), opacity: pr.op, rotate: degrees(pr.rot || 0) });
+        }
+      }
+    }
+  });
+  if (form) { try { form.updateFieldAppearances(font); } catch (e) { } }
+  pdf.setProducer('Revu Mobile v1 (pdf-lib)'); pdf.setModificationDate(new Date());
+  return await pdf.save();
+}
+const outName = suffix => (S.fileName || 'document.pdf').replace(/\.pdf$/i, '') + suffix;
+async function exportDialog() {
+  if (!S.doc) return toast('Open a PDF first');
+  finishDraft();
+  const hasForms = S.markups.some(m => m.type === 'ftext' || m.type === 'fcheck');
+  const body = `<label><input type="checkbox" id="exHidden"> Include markups on hidden layers</label>${hasForms ? '<label><input type="checkbox" id="exFill" checked> Keep form fields fillable (uncheck to flatten)</label>' : ''}<p class="muted small">Markups are flattened into the PDF as vector graphics. Page rotation is preserved.</p><div id="exStatus"></div>`;
+  const pr = showModal({ title: 'Export PDF', body, buttons: [{ t: 'Cancel', v: null }, { t: 'Create PDF', primary: true, keep: true, onClick: run }] });
+  let blob = null;
+  async function run() {
+    const st = $('#exStatus'); st.innerHTML = '<p>Building PDF…</p>';
+    try {
+      const bytes = await buildPdf({ includeHidden: $('#exHidden').checked, fillable: hasForms && $('#exFill') && $('#exFill').checked });
+      blob = new Blob([bytes], { type: 'application/pdf' }); window.__lastExport = bytes;
+      const file = new File([blob], outName('_markup.pdf'), { type: 'application/pdf' });
+      const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+      st.innerHTML = `<p>✅ Ready: <b>${esc(file.name)}</b> (${(blob.size / 1024).toFixed(0)} KB)</p><div class="row gap" style="flex-wrap:wrap"><button class="btn primary" id="exDl">${icon('export')} Download</button>${canShare ? `<button class="btn" id="exShare">${icon('share')} Share / Save to Files</button>` : ''}<button class="btn" id="exOpen">${icon('open')} Open</button></div>`;
+      $('#exDl').onclick = () => downloadBlob(blob, file.name);
+      if (canShare) $('#exShare').onclick = () => navigator.share({ files: [file], title: file.name }).catch(e => { if (e.name !== 'AbortError') toast('Share failed: ' + e.message); });
+      $('#exOpen').onclick = () => { const u = URL.createObjectURL(blob); const w = window.open(u, '_blank'); if (!w) location.href = u; setTimeout(() => URL.revokeObjectURL(u), 120000); };
+      const cb = $$('#modal .btns button').find(b => b.textContent === 'Create PDF'); if (cb) cb.textContent = 'Rebuild';
+    } catch (e) { console.error(e); st.innerHTML = '<p style="color:#ff6b6b">Export failed: ' + esc(e.message) + '</p>'; }
+  }
+  return pr;
+}
+function downloadBlob(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(u); }, 60000);
+  if (IS_IOS) toast('If nothing happens, use Share / Save to Files', 3500);
+}
+async function printDoc() {
+  if (!S.doc) return toast('Open a PDF first');
+  showBusy('Preparing print…');
+  try {
+    const bytes = await buildPdf({ fillable: false });
+    const doc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    const area = $('#printArea'); area.innerHTML = '';
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(2.2, Math.sqrt((IS_IOS ? 3.5e6 : 8e6) / (v1.width * v1.height)));
+      const vpt = pg.getViewport({ scale: sc }), c = document.createElement('canvas'); c.width = vpt.width; c.height = vpt.height;
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: ctx, viewport: vpt }).promise;
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 0;
+      const img = new Image(); img.src = URL.createObjectURL(blob); area.appendChild(img);
+      await new Promise(r => { img.onload = img.onerror = r; });
+    }
+    await doc.destroy(); hideBusy();
+    const cleanup = () => { $$('#printArea img').forEach(i => URL.revokeObjectURL(i.src)); area.innerHTML = ''; window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => window.print(), 50);
+  } catch (e) { hideBusy(); alertModal('Print failed', esc(e.message)); }
+}
+function csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function exportCsv() {
+  if (!S.markups.length) return toast('No markups to export');
+  const rows = [['Subject', 'Page', 'Author', 'Date', 'Color', 'Layer', 'Measurement', 'Value', 'Value Unit', 'Perimeter (in)', 'Scale', 'Text / Comments']];
+  S.markups.slice().sort((a, b) => a.page - b.page).forEach(m => {
+    const mv = measureValue(m), lay = S.layers.find(l => l.id === m.layer);
+    rows.push([markupSubject(m), m.page + 1, m.author, new Date(m.date).toLocaleString(), m.color, lay ? lay.name : '', mv ? mv.text : '', mv ? +mv.num.toFixed(4) : '', mv ? mv.csvUnit : '', mv && mv.perim ? +mv.perim.toFixed(3) : '', MEASURE_TYPES.has(m.type) ? S.scale.label : '', [m.text || m.value || '', m.note || ''].filter(Boolean).join(' | ')]);
+  });
+  const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+  window.__lastCsv = csv;
+  downloadBlob(new Blob([csv], { type: 'text/csv' }), outName('_markups.csv'));
+}
+function exportJson() {
+  const data = { app: 'revu-mobile', v: 1, file: S.fileName, markups: S.markups, layers: S.layers, activeLayer: S.activeLayer, scale: S.scale, urot: S.pages.map(p => p.urot) };
+  downloadBlob(new Blob([JSON.stringify(data)], { type: 'application/json' }), outName('_markups.json'));
+}
+async function importJson(file) {
+  try { const o = JSON.parse(await file.text()); pushUndo(); if (!applyData(o)) throw new Error('Not a markups file'); layoutPages(); changed(); rerenderMarkups(); renderLayers(); toast('Loaded ' + S.markups.length + ' markups'); }
+  catch (e) { alertModal('Could not load markups', esc(e.message)); }
+}
+
+/* ---------- compare ---------- */
+async function compareDialog() {
+  if (!S.doc) return toast('Open the first (older) PDF first');
+  const pick = () => new Promise(res => { const inp = $('#fileInput2'); inp.value = ''; inp.onchange = () => res(inp.files[0]); inp.click(); });
+  const f = await pick(); if (!f) return;
+  const docB = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+  let page = S.cur, mode = 'overlay';
+  const body = `<div class="row gap" style="flex-wrap:wrap;margin-bottom:8px"><select id="cmpMode"><option value="overlay">Overlay (red = ${esc(S.fileName)}, blue = ${esc(f.name)})</option><option value="side">Side by side</option></select><button class="btn" id="cmpPrev">◀</button><span id="cmpPg"></span><button class="btn" id="cmpNext">▶</button></div><div id="cmpCanvasWrap"><canvas id="cmpCanvas"></canvas></div><p class="muted small">Overlay: black = unchanged, <span style="color:#ff5050">red</span> = only in current document, <span style="color:#5080ff">blue</span> = only in the compared document.</p>`;
+  const pr = showModal({ title: 'Compare documents', body, buttons: [{ t: 'Close', v: null }], wide: true });
+  const n = Math.min(S.doc.numPages, docB.numPages);
+  async function renderGray(doc, i, width) {
+    const pg = await doc.getPage(i + 1), v1 = pg.getViewport({ scale: 1 }), sc = width / v1.width, vpt = pg.getViewport({ scale: sc });
+    const c = document.createElement('canvas'); c.width = Math.round(vpt.width); c.height = Math.round(vpt.height); const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: vpt }).promise; return c;
+  }
+  async function draw() {
+    $('#cmpPg').textContent = 'Page ' + (page + 1) + ' / ' + n;
+    const wrap = $('#cmpCanvasWrap'); if (!wrap) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.min(2400, Math.round((wrap.clientWidth - 4) * dpr * (mode === 'side' ? 0.5 : 1) * 1.5));
+    const [a, b] = await Promise.all([renderGray(S.doc, page, W), renderGray(docB, page, W)]);
+    const out = $('#cmpCanvas'); if (!out) return;
+    if (mode === 'side') {
+      out.width = a.width + b.width + 8; out.height = Math.max(a.height, b.height); const ctx = out.getContext('2d'); ctx.fillStyle = '#666'; ctx.fillRect(0, 0, out.width, out.height); ctx.drawImage(a, 0, 0); ctx.drawImage(b, a.width + 8, 0);
+    } else {
+      out.width = a.width; out.height = Math.max(a.height, b.height); const ctx = out.getContext('2d');
+      const da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data, db = b.getContext('2d').getImageData(0, 0, b.width, b.height).data;
+      const img = ctx.createImageData(out.width, out.height), d = img.data;
+      for (let y = 0; y < out.height; y++) for (let x = 0; x < out.width; x++) {
+        const o = (y * out.width + x) * 4;
+        const ia = y < a.height ? 1 - (da[o] * 0.3 + da[o + 1] * 0.59 + da[o + 2] * 0.11) / 255 : 0;
+        const ob = (y * b.width + x) * 4, ib = (y < b.height && x < b.width) ? 1 - (db[ob] * 0.3 + db[ob + 1] * 0.59 + db[ob + 2] * 0.11) / 255 : 0;
+        d[o] = 255 * (1 - ib); d[o + 1] = 255 * (1 - ia) * (1 - ib); d[o + 2] = 255 * (1 - ia); d[o + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+    out.style.width = (out.width / dpr / 1.5) + 'px';
+  }
+  $('#cmpMode').onchange = e => { mode = e.target.value; draw(); };
+  $('#cmpPrev').onclick = () => { if (page > 0) { page--; draw(); } };
+  $('#cmpNext').onclick = () => { if (page < n - 1) { page++; draw(); } };
+  page = Math.min(page, n - 1); draw();
+  await pr; docB.destroy();
+}
+
+/* ===================== init ===================== */
+let spaceDown = false;
+function init() {
+  applyIcons(); loadPrefs();
+  try { setupPdfJs(); } catch (e) { alertModal('Library error', esc(e.message)); }
+  buildToolbar(); setTool('pan'); updateUndoBtns();
+  const v = $('#viewer');
+  v.addEventListener('pointerdown', onPointerDown);
+  v.addEventListener('pointermove', onPointerMove);
+  v.addEventListener('pointerup', onPointerUp);
+  v.addEventListener('pointercancel', onPointerUp);
+  v.addEventListener('lostpointercapture', e => { if (ptrs.has(e.pointerId)) onPointerUp(e); });
+  v.addEventListener('contextmenu', e => e.preventDefault());
+  v.addEventListener('dblclick', e => { e.preventDefault(); if (S.draft && S.draft.kind === 'poly') finishDraft(); });
+  let scrollT; v.addEventListener('scroll', () => { updateCurrentPage(); clearTimeout(scrollT); scrollT = setTimeout(() => scheduleRender(), 120); }, { passive: true });
+  v.addEventListener('wheel', e => {
+    if (!S.doc) return;
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.002)); setZoom(S.zoom * f, e.clientX, e.clientY); scheduleRender(150); }
+  }, { passive: false });
+  // iOS Safari: block native pinch / double-tap zoom
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // buttons
+  const on = (id, f) => $(id).addEventListener('click', f);
+  on('#btnMenu', e => { e.stopPropagation(); $('#menu').classList.contains('hidden') ? openMenu() : closeMenu(); });
+  on('#btnPanel', () => togglePanel()); on('#btnPanelClose', () => togglePanel(false)); on('#panelScrim', () => togglePanel(false));
+  $$('.tabs [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  on('#btnUndo', undo); on('#btnRedo', redo); on('#btnExportTop', exportDialog);
+  on('#btnPrev', () => gotoPage(S.cur - 1)); on('#btnNext', () => gotoPage(S.cur + 1));
+  on('#btnZoomIn', () => { setZoom(S.zoom * 1.25); }); on('#btnZoomOut', () => { setZoom(S.zoom / 1.25); });
+  on('#btnFit', () => fitWidth()); on('#btnRotate', () => rotatePage(90));
+  on('#btnOpenEmpty', () => $('#fileInput').click());
+  on('#btnFinDone', () => finishDraft()); on('#btnFinCancel', cancelDraft);
+  on('#btnFinUndo', () => { if (S.draft) { S.draft.m.pts.pop(); if (!S.draft.m.pts.length) cancelDraft(); else { renderDraft(); updateFinishMsg(); } } });
+  on('#btnCsv', exportCsv); on('#btnAddLayer', addLayer);
+  $('#mkFilter').onchange = renderMarkupList;
+  $('#pageInd').onclick = async () => { if (!S.doc) return; const t = await promptModal('Go to page', '1 – ' + S.pages.length, String(S.cur + 1)); if (t) gotoPage(+t - 1); };
+  $('#fileInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); };
+  $('#fileInputJson').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importJson(f); };
+  document.addEventListener('pointerdown', e => {
+    if (!$('#menu').classList.contains('hidden') && !e.target.closest('#menu,#btnMenu')) closeMenu();
+    if (!$('#popup').classList.contains('hidden') && !e.target.closest('#popup,.tgrp')) hidePopup();
+  });
+  $('#modalWrap').addEventListener('pointerdown', e => { if (e.target.id === 'modalWrap' && !$('#modalWrap').dataset.busy) closeModal(null); });
+  // drag & drop
+  ['dragover', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]); }));
+  // resize
+  let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.doc) { const a = getAnchor(innerWidth / 2, innerHeight / 2); layoutPages(); restoreAnchor(a); } }, 150); });
+  // keyboard
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; } });
+  if (innerWidth >= 900 && innerHeight >= 600) togglePanel(true);
+}
+function onKey(e) {
+  if (e.target.closest && e.target.closest('input,textarea,select')) return;
+  if (!$('#modalWrap').classList.contains('hidden')) { if (e.key === 'Escape') closeModal(null); return; }
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (ctrl && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (ctrl && k.toLowerCase() === 'o') { e.preventDefault(); $('#fileInput').click(); return; }
+  if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); exportDialog(); return; }
+  if (ctrl && k.toLowerCase() === 'p') { e.preventDefault(); printDoc(); return; }
+  if (ctrl && k.toLowerCase() === 'd') { e.preventDefault(); propAction('dup'); return; }
+  if (ctrl) return;
+  if (e.code === 'Space') { spaceDown = true; e.preventDefault(); return; }
+  if (k === 'Escape') { if (S.draft) cancelDraft(); else { S.sel = null; renderSelection(); renderProps(); } hidePopup(); closeMenu(); return; }
+  if (k === 'Enter') { finishDraft(); return; }
+  if (k === 'Delete' || k === 'Backspace') { deleteSelected(); return; }
+  if (k === '+' || k === '=') return setZoom(S.zoom * 1.25);
+  if (k === '-') return setZoom(S.zoom / 1.25);
+  if (k === '0') return fitWidth();
+  if (k === 'PageDown' || k === 'ArrowRight' && !S.sel) return gotoPage(S.cur + 1);
+  if (k === 'PageUp' || k === 'ArrowLeft' && !S.sel) return gotoPage(S.cur - 1);
+  const map = { v: 'select', h: 'pan', p: 'pen', l: 'line', a: 'arrow', r: 'rect', e: 'ellipse', c: 'cloud', t: 'text', q: 'callout', k: 'stamp', m: e.shiftKey ? 'area' : 'len', n: 'count' };
+  const t = map[k.toLowerCase()]; if (t && S.doc) setTool(t);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+</script>
+</body>
+</html>
